@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# 模型体积 20MB+，走 CDN 分发，不进 Git
+public/models/**/*.onnx
+public/models/**/*.bin
