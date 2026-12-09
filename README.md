@@ -13,55 +13,71 @@ src/
 ├─ ocr/
 │  ├─ preprocess.ts   # EXIF 纠正、小字上采样、对比度拉伸、长图切块
 │  ├─ worker.ts       # 模型加载 + 分块推理 + 坐标拼回
+│  ├─ models.ts       # 模型文件名与可配置根目录
+│  ├─ progress.ts     # 聚合引擎的分文件下载进度并节流
 │  └─ client.ts       # 主线程封装：懒加载 Worker、进度、错误
 ├─ extract/
 │  ├─ normalize.ts    # 全角转半角、OCR 混淆字符纠正、金额解析
 │  ├─ rules.ts        # 餐饮/超市规则集（锚点、黑名单、版式正则）
 │  ├─ extract.ts      # 行重组 + 字段抽取 + 置信度 + 交叉校验
-│  ├─ validate.ts     # 导出前校验：日期格式、合计与明细是否对得上
+│  ├─ validate.ts     # 导出前校验：日期有效性、合计与明细是否对得上
 │  └─ types.ts
 ├─ export/csv.ts      # CSV 导出（UTF-8 BOM + 字段转义）
 ├─ store/templates.ts # 商户模板记忆（IndexedDB）
 ├─ App.vue            # 上传、识别、校对、导出
 └─ main.ts
+scripts/fetch-models.mjs  # 下载模型到 public/models/ppocrv5/
 test/
-├─ extract.spec.ts    # 抽取层单测（餐饮 / 超市 / 脏数据）
-└─ export.spec.ts     # CSV / 校验 / 模板 key 单测
+├─ extract.spec.ts    # 抽取层单测（餐饮 / 超市 / 脏数据 / 去重 / 锚点 / 附加费）
+├─ progress.spec.ts   # 模型下载进度聚合与节流单测
+└─ export.spec.ts     # CSV / 校验 / 模板 / 日期 / 模型路径单测
 ```
 
 ## 快速开始
 
 ```bash
 pnpm install
-pnpm dev        # 模型已放在 public/models/ppocrv5/，无需额外准备
-pnpm test       # 抽取层单测
+pnpm setup:models   # 首次克隆必做：下载 21MB 模型到 public/models/ppocrv5/
+pnpm dev            # Vite 开发服务器已带 COOP/COEP 头
+pnpm test           # 单测
 ```
 
-## 模型（已就位）
+## 模型与分发
 
-`public/models/ppocrv5/` 下已有三个文件，来源为 jsDelivr 上的 PP-OCRv5 权重（Apache-2.0，可商用）：
+`.onnx` 权重（20MB+）**不进 Git**（`.gitignore` 已排除），首次克隆执行 `pnpm setup:models`。脚本从 jsDelivr 的 `bent2685/ocr-web@v0.1.1/models` 下载，按项目约定的文件名落盘，并按字节数校验：
 
-| 文件 | 大小 | 说明 |
-| --- | --- | --- |
-| `det.onnx` | 4,819,576 B | 文本检测，输入 `[N,3,H,W]` 动态尺寸 |
-| `rec.onnx` | 16,557,276 B | 文本识别，输入 `[N,3,32,W]`，输出 18385 类 |
-| `dict.txt` | 74,012 B | 18383 行字典，末尾一个空格字符 |
+| 落盘文件 | 大小 | CDN 源文件 | 说明 |
+| --- | --- | --- | --- |
+| `det.onnx` | 4,819,576 B | `ppocrv5_det.onnx` | 文本检测，输入 `[N,3,H,W]` 动态尺寸 |
+| `rec.onnx` | 16,557,276 B | `ppocrv5_rec.onnx` | 文本识别，输入 `[N,3,32,W]`，输出 18385 类 |
+| `dict.txt` | 74,012 B | `ppocrv5_dict.txt` | 18383 行字典，末尾一个空格字符 |
 
-已用 `onnx.load()` 校验：两个模型都能正常解析，IR 版本 9、opset 14，输入输出维度与 PP-OCRv5 规格一致。
+来源 Apache-2.0（继承自 PaddleOCR），可商用。已用 `onnx.load()` 校验：两个模型都能正常解析，IR 版本 9、opset 14，输入输出维度与 PP-OCRv5 规格一致。
 
-**不要提交到 Git**（20MB+），用 CDN 或对象存储分发，路径带版本号方便缓存失效。
+**部署有两种选择：**
+
+1. **自托管（默认）**：构建前跑 `pnpm setup:models`，模型随 `dist` 一起发布（约 21MB）。
+2. **外部 CDN / 对象存储**：把同名的 `det.onnx`、`rec.onnx`、`dict.txt` 上传到带 CORS 头的静态地址，构建时设置
+
+   ```bash
+   VITE_MODEL_BASE_URL=https://your-cdn.example.com/models pnpm build
+   ```
+
+   此时 `public/` 不再复制进产物，又省 21MB。地址指向"目录"，不含文件名；COEP `require-corp` 下跨源资源需要返回 `Access-Control-Allow-Origin`。模型缺失时界面会提示先跑 `pnpm setup:models` 或配置该变量。
+
+**构建体积**：`vite.config.ts` 只复制 onnxruntime-web 1.31 运行时真正加载的 `ort-wasm-simd-threaded.jsep.mjs/.wasm` 一对文件（约 29MB），并通过条件导出走非 bundle 入口，避免 Vite 再静态产出一份重复 wasm。默认构建产物约 50MB（模型 21MB + ORT 29MB），旧配置曾达 154MB。`package.json` 里直接依赖声明为 `^1.25.0`，与 `@ocr-web/core` 的 peer 要求一致（lock 解析 1.31.1），`pnpm install` 不再报 peer 版本冲突。
 
 ## 抽取管线
 
 **第 1 层 归一化**（`normalize.ts`）
-全角转半角、`¥` 统一、`。` 转 `.`、OCR 混淆字符纠正（`O→0`、`l→1`、`S→5`、`B→8`）。
+全角转半角、`¥` 统一、`。` 转 `.`、OCR 混淆字符纠正（`O→0`、`l→1`、`S→5`、`B→8`）；紧凑日期和 8 位以上的长数字（单号 / 条码）从金额候选中剔除，避免把单号前 8 位当日期或金额。
 
 纠错有两个门槛，缺一不可：
 1. token 必须整段由数字/易混字符/金额符号组成 —— 所以 `550ml`、`STORE` 不会被碰
 2. 至少 2 个数字或带小数点 —— 所以 `B5纸`、`S号` 这类型号不会被改烂
 
 **第 2 层 锚点规则**（`rules.ts`）
-合计类锚点按权重降序：`实收金额 > 实收/实付 > 应付 > 合计 > 总价 > 小计`。
+合计类锚点按权重降序：`实收（含「实收金额」「实收合计」和裸「实收」） > 实付 > 应收/应付 > 合计 > 总价 > 小计`。
 同一行出现 `找零/折扣/优惠/税额` 时，只取锚点到负向词之间的数字：
 
 ```
@@ -75,13 +91,15 @@ pnpm test       # 抽取层单测
 `明细求和 + 附加费（餐位费/服务费/打包费）` 与合计比对：差 ≤0.02 加分，偏差 >5% 降置信度并给 warning。
 这一层是准确率的主要来源——纯正则做不到。
 
+附加费金额只在「附加费名之后、下一个附加费名 / 合计等词之前」这一段里取**第一个**两位小数。OCR 常把「餐位费 4.00 合计 78.00」拼成一行，若按整行取最后一个金额就会错拿票面合计；同一行多个附加费也能分别取到各自金额。
+
 ## 校对、导出与模板记忆
 
-**校对界面**：每个字段右侧有置信度徽标（高 / 中 / 低），低于 0.7 标红；日期格式和金额一致性实时校验，问题直接显示在对应字段下方。
+**校对界面**：商户、日期、时间、单号、合计、税额、明细行（品名/数量/单价/金额）和附加费都可编辑，明细与附加费支持增删行。识别字段右侧有置信度徽标（高 / 中 / 低），低于 0.7 标红；日期（含真实日期校验，`2026-13-45`、`2026-02-30` 会被拒绝）、时间、金额一致性实时校验，问题直接显示在对应字段下方。CSV / JSON 导出和模板记忆始终使用人工修正后的数据。
 
 **导出**：`导出 CSV` 一行一个商品/附加费，票据级字段（商户、日期、合计）每行重复，可以直接丢进 Excel 做透视。文件带 UTF-8 BOM，Windows Excel 打开中文不乱码；含逗号、引号、换行的字段按 CSV 规范转义。
 
-**模板记忆**（`store/templates.ts`）：点「记住这个商户」后，按归一化商户名存一条模板到 IndexedDB。下次同一商户、且商户名置信度低于 0.7 时，自动套用上次人工确认过的名字，并提示「已套用模板」。
+**模板记忆**（`store/templates.ts`）：点「记住这个商户」后，按归一化商户名存一条模板到 IndexedDB。下次同一商户、且商户名置信度低于 0.7 时，自动套用上次人工确认过的名字，累加命中次数 `hits` 并提示「已套用模板（第 N 次）」。重新「记住这个商户」只更新版式信息，读写在同一 IndexedDB 事务里完成，不会把累计命中次数清零。
 
 归一化规则：全角转半角、去掉括号和标点字符本身、去空格、转大写。所以「永辉超市（中关村店）」和「永辉超市 中关村店」命中同一条，但「中关村店」和「五道口店」不会混成一条。
 
@@ -101,26 +119,26 @@ pnpm test       # 抽取层单测
 
 ## 已知限制
 
-- 首次识别要下 20MB 模型，必须有进度提示；第二次起走 HTTP 缓存
+- 首次识别要下约 50MB（模型 21MB + ORT WASM 29MB），第二次起走 HTTP 缓存。下载阶段接 `@ocr-web/core` 的 `onProgress`，把 detection / recognition 两个并行文件的字节数合并成百分比进度条；两个模型下完后切到「初始化推理引擎」——ORT WASM 加载与 session 初始化没有进度回调，这一段只能定性提示。构建只保留运行时需要的 1 对 wasm/mjs，不再复制 26 个 ort 文件
 - 多线程依赖 `SharedArrayBuffer`，需要 COOP/COEP 响应头。静态托管配不了头就只能单线程，速度慢 2-3 倍
-- 长条小票（超市几十行）按 2200px 切块，重叠 120px，避免行被切断
+- 长条小票（超市几十行）按 2200px 切块，重叠 120px，避免行被切断；重叠区重复识别的行会按位置重合 + 文本相似度去重，不会拼成"品名 品名"
 - 手写体、盖章遮挡、严重褶皱的照片基本无解，别在文案里承诺
 - `@ocr-web/core` 的 `recognize()` 参数以包内类型定义为准，升级版本时核对一遍
 
 ## 下一步
 
 1. 校对 UI 打磨：点选原图定位字段、低置信度高亮跳转
-2. 商户模板记忆：同一商户第二次上传，复用上次的修正结果（IndexedDB），老客户场景能到 90%+
+2. 模板管理与命中统计可视化：查看 / 删除已记住的商户，按命中次数排序
 3. CSV / 记账软件导出
 4. 批量上传（并发控制在 2，避免移动端内存爆掉）
 
 ## 部署
 
-Cloudflare Pages / Vercel 均可（纯静态）。务必配置：
+Cloudflare Pages / Vercel 均可（纯静态）。构建前先 `pnpm setup:models`，或设置 `VITE_MODEL_BASE_URL` 走外部模型 CDN。务必配置：
 
 ```
 Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-不开也能跑，只是单线程。
+不开也能跑，只是单线程。若模型放在外部 CDN，该 CDN 必须返回 `Access-Control-Allow-Origin`，否则 COEP 会拦截跨源请求。

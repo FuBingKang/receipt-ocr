@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { toCsv, type ReceiptRecord } from '../src/export/csv';
-import { validateRecord } from '../src/extract/validate';
-import { templateKey } from '../src/store/templates';
+import { isValidDate, validateRecord } from '../src/extract/validate';
+import { mergeTemplate, templateKey, type MerchantTemplate } from '../src/store/templates';
+import { DEFAULT_MODEL_BASE, modelUrl } from '../src/ocr/models';
 
 // 明细 48 + 4 = 52，附加费 4，合计 56
 const base: ReceiptRecord = {
@@ -74,6 +75,33 @@ describe('validateRecord', () => {
     const issues = validateRecord({ merchant: '老王', date: '2026-12-08', total: null, items: base.items, charges: base.charges });
     expect(issues.some((i) => i.field === 'total' && i.level === 'error')).toBe(true);
   });
+
+  it('手动修正的时间、税额不合法时给出提示', () => {
+    const issues = validateRecord({ ...base, time: '25:99', tax: -1 });
+    expect(issues.some((i) => i.field === 'time' && i.level === 'warn')).toBe(true);
+    expect(issues.some((i) => i.field === 'tax' && i.level === 'warn')).toBe(true);
+  });
+
+  it('手动修正的明细、附加费金额不合法时给出 error', () => {
+    const issues = validateRecord({
+      ...base,
+      items: [{ name: '异常明细', amount: Number.NaN }],
+      charges: [{ name: '异常费用', amount: -1 }],
+    });
+    expect(issues.some((i) => i.field === 'items' && i.level === 'error')).toBe(true);
+    expect(issues.some((i) => i.field === 'charges' && i.level === 'error')).toBe(true);
+  });
+});
+
+describe('modelUrl', () => {
+  it('去掉 base 尾部斜杠后再拼文件名', () => {
+    expect(modelUrl('/models/ppocrv5/', 'det.onnx')).toBe('/models/ppocrv5/det.onnx');
+    expect(modelUrl('https://cdn.example.com/models', 'rec.onnx')).toBe('https://cdn.example.com/models/rec.onnx');
+  });
+
+  it('未配置外部地址时默认走本地目录', () => {
+    expect(DEFAULT_MODEL_BASE).toBe('/models/ppocrv5');
+  });
 });
 
 describe('templateKey', () => {
@@ -84,5 +112,57 @@ describe('templateKey', () => {
 
   it('不同门店不应混淆', () => {
     expect(templateKey('永辉超市中关村店')).not.toBe(templateKey('永辉超市五道口店'));
+  });
+});
+
+describe('isValidDate', () => {
+  it('格式合法但日期不存在时拒绝', () => {
+    expect(isValidDate('2026-13-45')).toBe(false);
+    expect(isValidDate('2026-02-30')).toBe(false);
+    expect(isValidDate('2026-00-10')).toBe(false);
+    expect(isValidDate('2026-12-00')).toBe(false);
+  });
+
+  it('闰年 2 月 29 日按年份判断', () => {
+    expect(isValidDate('2024-02-29')).toBe(true);
+    expect(isValidDate('2026-02-29')).toBe(false);
+  });
+
+  it('正常日期通过，格式不对直接拒绝', () => {
+    expect(isValidDate('2026-12-08')).toBe(true);
+    expect(isValidDate('2026/12/08')).toBe(false);
+  });
+
+  it('validateRecord 会把伪日期报成 error', () => {
+    const issues = validateRecord({ ...base, date: '2026-13-45' });
+    expect(issues.some((i) => i.field === 'date' && i.level === 'error')).toBe(true);
+  });
+});
+
+describe('mergeTemplate', () => {
+  const existing: MerchantTemplate = {
+    key: '老王川菜馆',
+    merchant: '老王川菜馆',
+    chargeNames: ['餐位费'],
+    totalAnchor: '实收 | 实收 78.00',
+    updatedAt: 1000,
+    hits: 5,
+  };
+
+  it('重新「记住这个商户」时保留已有 hits，不清零', () => {
+    const r = mergeTemplate(existing, { merchant: '老王川菜馆', chargeNames: ['餐位费', '打包费'] }, 2000);
+    expect(r.hits).toBe(5);
+    expect(r.chargeNames).toEqual(['餐位费', '打包费']);
+    expect(r.totalAnchor).toBe('实收 | 实收 78.00');
+    expect(r.updatedAt).toBe(2000);
+  });
+
+  it('bumpHits 显式传入 hits 时递增', () => {
+    const r = mergeTemplate(existing, { ...existing, hits: existing.hits + 1 }, 2000);
+    expect(r.hits).toBe(6);
+  });
+
+  it('首次保存从 0 开始', () => {
+    expect(mergeTemplate(null, { merchant: '老王川菜馆' }).hits).toBe(0);
   });
 });

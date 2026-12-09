@@ -50,10 +50,15 @@ export function normalizeLine(text: string): string {
   );
 }
 
-/** 把日期、时间从文本里摘掉，避免被当成金额 */
+/**
+ * 把日期、时间、长数字编号从文本里摘掉，避免被当成金额。
+ * 8 位以上的连续数字基本是紧凑日期 / 单号 / 条码，整体剔除，
+ * 否则「单号 2026120812345」的前 8 位既会被误认成日期，也会污染金额候选。
+ */
 export function stripDates(text: string): string {
   return text
-    .replace(/20\d{2}\s*[-/年.]\s*\d{1,2}\s*[-/月.]\s*\d{1,2}\s*日?/g, ' ')
+    .replace(/20\d{2}\s*[-/年.]\s*\d{1,2}\s*[-/月.]\s*\d{1,2}(?!\d)\s*日?/g, ' ')
+    .replace(/\d{8,}/g, ' ')
     .replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' ');
 }
 

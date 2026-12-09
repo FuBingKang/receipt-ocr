@@ -7,7 +7,7 @@
 import type { ItemLine } from './types';
 
 export interface Issue {
-  field: 'merchant' | 'date' | 'total';
+  field: 'merchant' | 'date' | 'total' | 'time' | 'tax' | 'items' | 'charges';
   level: 'error' | 'warn';
   message: string;
 }
@@ -15,12 +15,31 @@ export interface Issue {
 export interface RecordLike {
   merchant: string;
   date: string;
+  /** 以下两个字段来自校对界面的手动修正，为空时不校验 */
+  time?: string;
+  tax?: number | null;
   total: number | null;
   items: ItemLine[];
   charges: ItemLine[];
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * 真实日期校验：格式正则挡不住 2026-13-45、2026-02-30 这类不存在的日期。
+ * 用 UTC 构造再回读年月日，避免本地时区把月末算到前一天。
+ */
+export function isValidDate(input: string): boolean {
+  const m = DATE_RE.exec(input.trim());
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
 
 export function validateRecord(r: RecordLike): Issue[] {
   const issues: Issue[] = [];
@@ -29,8 +48,26 @@ export function validateRecord(r: RecordLike): Issue[] {
     issues.push({ field: 'merchant', level: 'warn', message: '商户名为空' });
   }
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date.trim())) {
+  const date = r.date.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     issues.push({ field: 'date', level: 'error', message: '日期格式应为 YYYY-MM-DD' });
+  } else if (!isValidDate(date)) {
+    issues.push({ field: 'date', level: 'error', message: '日期不存在，请检查月份和日' });
+  }
+
+  if (r.time && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(r.time.trim())) {
+    issues.push({ field: 'time', level: 'warn', message: '时间格式应为 HH:MM' });
+  }
+  if (r.tax != null && (!Number.isFinite(r.tax) || r.tax < 0)) {
+    issues.push({ field: 'tax', level: 'warn', message: '税额不合法' });
+  }
+  const badItem = r.items.find((i) => !Number.isFinite(i.amount) || i.amount < 0);
+  if (badItem) {
+    issues.push({ field: 'items', level: 'error', message: `明细「${badItem.name || '未命名'}」金额不合法` });
+  }
+  const badCharge = r.charges.find((c) => !Number.isFinite(c.amount) || c.amount < 0);
+  if (badCharge) {
+    issues.push({ field: 'charges', level: 'error', message: `附加费「${badCharge.name || '未命名'}」金额不合法` });
   }
 
   if (r.total === null || !Number.isFinite(r.total) || r.total <= 0) {
