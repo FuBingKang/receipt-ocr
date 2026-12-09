@@ -12,6 +12,18 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '首页' },
   },
   {
+    path: '/json',
+    name: 'json',
+    component: () => import('../views/JsonToolView.vue'),
+    meta: { title: 'JSON 工具' },
+  },
+  {
+    path: '/diff',
+    name: 'diff',
+    component: () => import('../views/DiffView.vue'),
+    meta: { title: '代码对比' },
+  },
+  {
     path: '/receipt-ocr',
     name: 'receipt-ocr',
     component: () => import('../views/ReceiptOcrView.vue'),

@@ -240,6 +240,24 @@ describe('extractReceipt', () => {
     expect(r.total?.value).toBe(83);
     expect(r.warnings).toHaveLength(0);
   });
+
+  it('手拍餐饮小票：背景英文词与重复店名不应混进商户名，取餐号可当单号', () => {
+    const lines: OcrLine[] = [
+      ln('DWN BUTTER ILDG前滩太古里店 ILDG', 10, 10, 420),
+      ln('堂食-已支付', 40, 10, 160),
+      ln('POS点单-#T0122', 70, 10, 220),
+      ln('取餐号:T0122', 100, 10, 180),
+      ln('应收 65.00', 130, 10, 180),
+      ln('实付 60.00', 160, 10, 180),
+    ];
+
+    const r = extractReceipt(lines);
+
+    expect(r.merchant?.value).toBe('ILDG前滩太古里店');
+    expect(r.ticketNo?.value).toBe('T0122');
+    // 强锚点优先：实付 60 应压过应收 65
+    expect(r.total?.value).toBe(60);
+  });
 });
 
 describe('stripDates', () => {
