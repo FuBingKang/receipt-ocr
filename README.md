@@ -1,10 +1,12 @@
-# 小票识别（餐饮 / 超市）
+# Utiny（优匣）
 
-纯浏览器端小票 OCR + 字段抽取，零接口费用，图片不出本机。
+**Tiny but useful web utilities.** 一组轻量网页工具：JSON、代码对比、时间戳、配色、正则、小票 OCR。打开即用，无需注册，数据留在浏览器里。
 
-- 引擎：PP-OCR ONNX + onnxruntime-web（WASM），推理封装用 `@ocr-web/core`
-- 抽取：文本归一化 → 锚点规则 → 交叉校验（明细 + 附加费 ≈ 合计）
-- 范围：**只做餐饮、超市两类小票**，其他品类不做通用化
+- 命名：U + tiny = Utility + tiny；中文名「优匣」
+- 已上线：小票 OCR 解析（餐饮 / 超市）
+- 规划中：JSON 工具、代码对比、时间戳转换、配色工具、正则测试
+- 技术栈：Vue 3 + Vite + TypeScript + Vue Router（hash 路由）
+- 小票 OCR：纯浏览器端，PP-OCR ONNX + onnxruntime-web（WASM），推理封装用 `@ocr-web/core`；抽取走「文本归一化 → 锚点规则 → 交叉校验」；范围只做餐饮、超市两类小票
 
 ## 目录
 
@@ -24,14 +26,38 @@ src/
 │  └─ types.ts
 ├─ export/csv.ts      # CSV 导出（UTF-8 BOM + 字段转义）
 ├─ store/templates.ts # 商户模板记忆（IndexedDB）
-├─ App.vue            # 上传、识别、校对、导出
-└─ main.ts
+├─ App.vue            # 外壳布局：顶栏 + 侧边栏 + RouterView
+├─ main.ts            # 挂载 Vue + Router
+├─ tools.ts           # 工具注册中心：导航 / 首页卡片 / 路由的单一数据源
+├─ router/index.ts    # hash 路由表
+└─ views/
+│  ├─ HomeView.vue       # 工具箱首页
+│  ├─ PlaceholderView.vue # 规划中工具的占位页
+│  └─ ReceiptOcrView.vue # 小票 OCR：上传、识别、校对、导出
 scripts/fetch-models.mjs  # 下载模型到 public/models/ppocrv5/
 test/
 ├─ extract.spec.ts    # 抽取层单测（餐饮 / 超市 / 脏数据 / 去重 / 锚点 / 附加费）
 ├─ progress.spec.ts   # 模型下载进度聚合与节流单测
 └─ export.spec.ts     # CSV / 校验 / 模板 / 日期 / 模型路径单测
 ```
+
+## 页面布局与路由
+
+外壳是「顶栏 + 侧边栏 + 内容区」：顶栏放 Utiny 品牌与标语，侧边栏按场景分组，内容区承载当前工具；窄屏下侧边栏变为横向滚动导航。
+
+| 路由 | 页面 | 状态 |
+| --- | --- | --- |
+| `#/` | 工具箱首页（工具卡片、概览） | 可用 |
+| `#/receipt-ocr` | 小票 OCR 解析 | 可用 |
+| `#/json` | JSON 格式化 / 压缩 / 校验 | 规划中 |
+| `#/diff` | 代码对比 | 规划中 |
+| `#/timestamp` | 时间戳转换 | 规划中 |
+| `#/color` | 配色工具 | 规划中 |
+| `#/regex` | 正则测试 | 规划中 |
+
+- 使用 hash 路由，纯静态托管不需要配置服务端 rewrite。
+- 新增工具：在 `src/tools.ts` 加一条元数据（分组、路径、状态、功能点），侧边栏、首页卡片和规划中占位页会自动生成。工具上线时把 `status` 改为 `ready`，并在 `src/router/index.ts` 里把该路径指向真正的视图组件。
+- 视图组件按需加载，小票 OCR 的模型与 WASM 只在打开该工具时才下载；从其他工具页切走时 OCR Worker 会随之销毁。
 
 ## 快速开始
 
@@ -127,10 +153,11 @@ pnpm test           # 单测
 
 ## 下一步
 
-1. 校对 UI 打磨：点选原图定位字段、低置信度高亮跳转
-2. 模板管理与命中统计可视化：查看 / 删除已记住的商户，按命中次数排序
-3. CSV / 记账软件导出
-4. 批量上传（并发控制在 2，避免移动端内存爆掉）
+1. 依次实现 JSON / 代码对比 / 时间戳 / 配色 / 正则五个工具，把占位页替换为真实功能
+2. 校对 UI 打磨：点选原图定位字段、低置信度高亮跳转
+3. 模板管理与命中统计可视化：查看 / 删除已记住的商户，按命中次数排序
+4. CSV / 记账软件导出
+5. 批量上传（并发控制在 2，避免移动端内存爆掉）
 
 ## 部署
 

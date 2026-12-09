@@ -7,7 +7,7 @@
  */
 import { OcrEngine } from '@ocr-web/core';
 import { prepare, type PrepareOptions } from './preprocess';
-import { DEFAULT_MODEL_BASE, MODEL_FILES, modelUrl } from './models';
+import { DEFAULT_MODEL_BASE, MODEL_EXPECTED_BYTES, MODEL_FILES, modelUrl } from './models';
 import {
   ModelProgressTracker,
   TOTAL_MODEL_BYTES,
@@ -27,19 +27,30 @@ const MODEL_BASE = (__MODEL_BASE_URL__ || DEFAULT_MODEL_BASE).replace(/\/+$/, ''
 
 /** 模型没就位时给一句能照着做的提示，而不是让 ORT 抛一个不知所云的 404 */
 async function assertModels(): Promise<void> {
-  const url = modelUrl(MODEL_BASE, MODEL_FILES.detection);
-  let res: Response;
-  try {
-    res = await fetch(url, { method: 'HEAD' });
-  } catch (err) {
-    throw new Error(
-      `无法访问模型文件 ${url}：${(err as Error).message}。请先运行 pnpm setup:models，或用 VITE_MODEL_BASE_URL 指向可访问的模型目录`,
-    );
-  }
-  if (!res.ok) {
-    throw new Error(
-      `模型文件 ${url} 返回 HTTP ${res.status}。请先运行 pnpm setup:models，或用 VITE_MODEL_BASE_URL 指向可访问的模型目录`,
-    );
+  for (const file of [MODEL_FILES.detection, MODEL_FILES.recognition]) {
+    const url = modelUrl(MODEL_BASE, file);
+    let res: Response;
+    try {
+      res = await fetch(url, { method: 'HEAD' });
+    } catch (err) {
+      throw new Error(
+        `无法访问模型文件 ${url}：${(err as Error).message}。请先运行 pnpm setup:models，或用 VITE_MODEL_BASE_URL 指向可访问的模型目录`,
+      );
+    }
+    if (!res.ok) {
+      throw new Error(
+        `模型文件 ${url} 返回 HTTP ${res.status}。请先运行 pnpm setup:models，或用 VITE_MODEL_BASE_URL 指向可访问的模型目录`,
+      );
+    }
+
+    // 截断的 .onnx 状态码仍是 200，但 ORT 会报 protobuf parsing failed，提前给出可执行的提示
+    const length = Number(res.headers.get('content-length'));
+    const expected = MODEL_EXPECTED_BYTES[file];
+    if (Number.isFinite(length) && length > 0 && length !== expected) {
+      throw new Error(
+        `模型文件 ${url} 大小异常：期望 ${expected} B，实际 ${length} B。文件可能被截断，请重新运行 pnpm setup:models，或检查外部 CDN 上的同名文件`,
+      );
+    }
   }
 }
 
