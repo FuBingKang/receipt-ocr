@@ -5,7 +5,7 @@
 - 项目正式命名 **Utiny（优匣）**，含义 U + tiny = Utility + tiny；标语 `Tiny but useful web utilities`。
 - 定位：轻量 SaaS 工具站，Vue 3 + Vite + TypeScript + Vue Router（hash 路由），打开即用、无需注册、数据留浏览器。
 - 工具清单：JSON 格式化/压缩/校验、代码对比、时间戳转换、配色工具、正则测试、小票 OCR 解析。后续还会继续加工具。
-- 已上线：JSON 工具、代码对比、时间戳转换、小票 OCR；配色 / 正则仍是 `soon`，路由指向占位页。
+- 已上线：JSON 工具、代码对比、时间戳转换、配色工具、正则测试、小票 OCR，六个工具全部可用。
 
 ## 架构约定
 
@@ -14,6 +14,8 @@
 - 视图放 `src/views/`，按需加载；OCR 页面是 `ReceiptOcrView.vue`，相关模块在 `src/ocr/`、`src/extract/`、`src/schema/`、`src/export/`、`src/store/`。
 - 代码对比是零依赖模块 `src/diff/`（Myers + 逐词 + 语法着色 + patch）+ `views/DiffView.vue`；改 diff 契约先动 `types.ts` 再到 `compute.ts`。
 - 时间戳工具是零依赖模块 `src/time/` + `views/TimestampView.vue`：`units.ts`（BigInt 纳秒、十进制无损换算、位数识别）、`timezone.ts`（Intl + wallTimeToUtc 不动点迭代，是「指定 IANA 时区的日期 → UTC」正确的关键）、`format.ts`（dayjs 风格 token / 日历信息）、`parse.ts`（多格式日期解析）、`convert.ts`（结果组装 / 批量 / 日期计算）、`snippets.ts`（速查）。改时间语义优先动 `timezone.ts` 与 `units.ts`；UI 高频刷新用秒级时钟，别把 Intl 格式化挂在 100ms 时钟上。
+- 配色工具是零依赖模块 `src/color/` + `views/ColorView.vue`：`convert.ts`（所有色彩空间互转与格式化）、`parse.ts`（宽松输入解析）、`harmony.ts`（色轮方案/随机配色）、`scale.ts`（11 级色阶与多种导出）、`contrast.ts`（WCAG 2.1）、`gradient.ts`（渐变 CSS）。改色彩语义优先动 `convert.ts`；注意中等亮度背景的对比度上限受黑白极值限制。
+- 正则测试是零依赖模块 `src/regex/` + `views/RegexView.vue`：`engine.ts`（匹配/替换/分段/错误映射，改语义先动这里）、`explain.ts`（中文解析）、`flags.ts`、`presets.ts`、`cheatsheet.ts`、`runner.ts` + `regex.worker.ts`（Worker + 1.5s 超时，防灾难性回溯）。未写 g 时匹配列表自动补 g，但替换仍尊重原标志；只有 d 标志能拿到捕获组位置。
 - hash 路由，静态托管无需服务端 rewrite；部署需 COOP/COEP 头以启用多线程 WASM。
 
 ## OCR v2 结构化架构（2026-12-09 重大重构）

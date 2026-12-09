@@ -35,6 +35,18 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/TimestampView.vue'),
     meta: { title: '时间戳转换' },
   },
+  {
+    path: '/color',
+    name: 'color',
+    component: () => import('../views/ColorView.vue'),
+    meta: { title: '配色工具' },
+  },
+  {
+    path: '/regex',
+    name: 'regex',
+    component: () => import('../views/RegexView.vue'),
+    meta: { title: '正则测试' },
+  },
   ...TOOLS.filter((tool) => tool.status === 'soon').map(
     (tool): RouteRecordRaw => ({
       path: tool.path,
