@@ -403,6 +403,14 @@ const LEGACY_WRITABLE_KEYS = [
   'extras',
 ] as const;
 
+/**
+ * H1（无条件失败项）修复 · A-min：兼容分支的确定性警示文本。
+ * 只在 isPatch=false 分支注入，KiePatch 分支绝不出现（约束 1）；
+ * 文本不含「已丢弃」/「受保护字段」，不撞 F7-③/⑨ 的计数断言（约束 2）；
+ * 常量写死在确定性代码里，不读 raw / patched.quality 的任何模型可控文本（约束 3）。
+ */
+const COMPAT_PATH_WARNING = '兼容路径返回完整 ReceiptV2，未经证据锚定校验，不得当作票面观测';
+
 /** 协议判别：只认 KIE_PATCH_VERSION，不认任何其它 kie-patch/* 版本串 */
 function isKiePatchLike(value: unknown): value is KiePatch {
   return (
@@ -522,8 +530,14 @@ export async function extractReceiptV2Async(
       const legacy = normalizeLegacyFallback(raw);
       if (!legacy) return local;
       patched = legacy;
-      // F5-4：兼容分支的 quality.warnings 不可信，一律不传 opts
-      opts = undefined;
+      // F5-4（主理人裁定 A-min 修订，原「一律不传」作废）：兼容分支只传确定性内容。
+      // forceNeedsReview 取 local 的复核要求而非常量 true —— H1：兼容路径不得把
+      // local.needs_review 洗白；健康票 local=false 时也不会被误拉成待复核。
+      // extraWarnings 是本文件写死的常量，绝不读 raw / patched.quality 的模型可控文本（F5-1）。
+      opts = {
+        forceNeedsReview: local.quality.needs_review,
+        extraWarnings: [COMPAT_PATH_WARNING],
+      };
     }
 
     // 4) reconcile：F5 基底全部来自 local（确定性），模型无法伪造 raw_rows /

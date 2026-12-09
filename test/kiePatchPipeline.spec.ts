@@ -47,6 +47,9 @@ const NO_DATE: OcrLine[] = [
   ln('实收 10.00', 160, 10, 220),
 ];
 
+/** 与 pipeline.ts 的确定性常量逐字一致（测试独立写死，避免从生产代码反向引用） */
+const COMPAT_PATH_WARNING = '兼容路径返回完整 ReceiptV2，未经证据锚定校验，不得当作票面观测';
+
 /** 构造一个字段齐全、可直接送 reconcile 的草稿，用于精确控制 totals */
 function draftWith(totals: ReceiptV2['totals']): ReceiptV2 {
   const r = emptyReceiptV2();
@@ -250,7 +253,7 @@ describe('F3 双轨兼容 + F5-4 / F5-5 边界', () => {
     expect(r.raw_rows).toEqual(local.raw_rows);
   });
 
-  it('F5-4：兼容分支不传 opts，local 已有 warning 不二次追加、不出现「已丢弃」', async () => {
+  it('F5-4（A-min 修订）：兼容分支只传确定性内容，local 已有 warning 不二次追加、不出现「已丢弃」', async () => {
     const local = extractReceiptV2(UNBALANCED);
     expect(local.quality.warnings.length).toBeGreaterThan(0);
 
@@ -270,6 +273,11 @@ describe('F3 双轨兼容 + F5-4 / F5-5 边界', () => {
     ).toBe(false);
     // 二次 reconcile 的确定性 warning（勾稽不平）不重复
     expect(r.quality.warnings.filter((w) => w.includes('金额勾稽不平'))).toHaveLength(1);
+    // A-min 修订后：兼容分支只传确定性内容，警示恰好 1 条、local 原有 warning 原样保留
+    expect(r.quality.warnings.filter((w) => w === COMPAT_PATH_WARNING)).toHaveLength(1);
+    expect(r.quality.warnings.slice(0, local.quality.warnings.length)).toEqual(
+      local.quality.warnings,
+    );
   });
 
   it('F5：兼容分支同样不能伪造 raw_rows / warnings / field_scores / schema_version', async () => {
@@ -321,5 +329,124 @@ describe('F3 双轨兼容 + F5-4 / F5-5 边界', () => {
     expect(r2.quality.engine).toBe('local');
     expect(r2.quality.warnings.some((w) => w.includes('已丢弃'))).toBe(false);
     expect(r2.quality.warnings.filter((w) => w.includes('未识别到交易时间'))).toHaveLength(1);
+  });
+});
+
+describe('H1 · A-min 兼容路径 needs_review 保护（主理人裁定，F5-4 修订）', () => {
+  it('① local=true + 兼容 fallback 编造日期 → needs_review=true、编造值仍在、含确定性警示、engine=vlm', async () => {
+    const local = extractReceiptV2(NO_DATE);
+    expect(local.quality.needs_review).toBe(true);
+    expect(local.transaction_at).toBeNull();
+
+    // 原样复刻 QA Round 1 的 A-探针：完整 ReceiptV2 + 无 evidence 编造日期 + 注入高 field_scores
+    const invented: ReceiptV2 = {
+      ...local,
+      transaction_at: {
+        value: '1999-01-01T00:00:00',
+        confidence: 0.99,
+        source: 'MODEL_INVENTED_NO_EVIDENCE',
+      },
+      quality: {
+        ...local.quality,
+        needs_review: false,
+        warnings: [],
+        field_scores: {
+          merchant: 0.99,
+          order_no: 0.99,
+          transaction_at: 0.99,
+          paid: 0.99,
+          items: 0.99,
+          adjustments: 0.99,
+          payments: 0.99,
+          category: 0.99,
+        },
+        overall: 0.99,
+      },
+    };
+
+    const r = await extractReceiptV2Async(NO_DATE, async () => invented);
+
+    // H1 核心：needs_review 不再被编造字段洗白；按裁定 B，兼容路径仍不做证据锚定，编造值如实保留
+    expect(r.quality.needs_review).toBe(true);
+    expect(r.transaction_at?.value).toBe('1999-01-01T00:00:00');
+    expect(r.quality.engine).toBe('vlm');
+    // 确定性警示恰好 1 条；文本不含「已丢弃」/「受保护字段」（约束 2）
+    expect(r.quality.warnings.filter((w) => w === COMPAT_PATH_WARNING)).toHaveLength(1);
+    expect(r.quality.warnings.some((w) => w.includes('已丢弃'))).toBe(false);
+    expect(r.quality.warnings.some((w) => w.includes('受保护字段'))).toBe(false);
+    // local 原有 warning 原样保留、不重复（F5-2 去重后）
+    expect(r.quality.warnings.filter((w) => w.includes('未识别到交易时间'))).toHaveLength(1);
+    expect(r.quality.warnings.slice(0, local.quality.warnings.length)).toEqual(
+      local.quality.warnings,
+    );
+    // E5 仍生效：模型注入的 field_scores / overall / warnings 全部失效
+    expect(r.quality.overall).toBeLessThan(0.99);
+    expect(r.quality.field_scores?.transaction_at).toBe(local.quality.field_scores?.transaction_at);
+    expect(r.raw_rows).toEqual(local.raw_rows);
+  });
+
+  it('② 健康票 local=false：forceNeedsReview 取 local 值，不得被误拉成待复核', async () => {
+    const healthy = extractReceiptV2(ARABICA);
+    expect(healthy.quality.needs_review).toBe(false);
+
+    // 端到端：健康票 shouldFallback=false，主链短路不调兼容 fallback，输出保持本地
+    let called = false;
+    const r = await extractReceiptV2Async(ARABICA, async (input: KieInput) => {
+      called = true;
+      return { ...input.draft };
+    });
+    expect(called).toBe(false);
+    expect(r.quality.needs_review).toBe(false);
+    expect(r.quality.engine).toBe('local');
+    expect(r.quality.warnings.some((w) => w === COMPAT_PATH_WARNING)).toBe(false);
+
+    // 直接验证 opts 取值语义：forceNeedsReview = local.quality.needs_review（false）不会误拉
+    const withOpts = reconcile(healthy, {
+      forceNeedsReview: healthy.quality.needs_review,
+      extraWarnings: [COMPAT_PATH_WARNING],
+    });
+    expect(withOpts.quality.needs_review).toBe(false);
+    expect(withOpts.quality.warnings.filter((w) => w === COMPAT_PATH_WARNING)).toHaveLength(1);
+    expect(withOpts.totals.totals_meta).toBeUndefined();
+  });
+
+  it('③ 约束 1：KiePatch 分支绝不出现兼容路径警示，不污染 F5-2 增量与「恰好 3 条」断言', async () => {
+    const input = buildKieInput(UNBALANCED, extractReceiptV2(UNBALANCED));
+    const span = input.rows[0].spans[0];
+    const patch: KiePatch = {
+      schema_version: KIE_PATCH_VERSION,
+      fields: {
+        merchant: {
+          value: '老王川菜馆（证据已锚定）',
+          confidence: 0.01,
+          source: 'MODEL_SELF_REPORT',
+        },
+      },
+      evidence: [{ field_path: 'merchant', span_ids: [span.id] }],
+    };
+
+    const good = await extractReceiptV2Async(UNBALANCED, async () => patch);
+    expect(good.quality.engine).toBe('vlm');
+    expect(good.quality.warnings.some((w) => w === COMPAT_PATH_WARNING)).toBe(false);
+    expect(good.quality.warnings.some((w) => w.includes('未经证据锚定校验'))).toBe(false);
+
+    // E5-only 恶意 KiePatch：仍恰好 3 条「受保护字段」warning，且不混入兼容路径警示
+    const evil = {
+      schema_version: KIE_PATCH_VERSION,
+      evidence: [],
+      raw_rows: ['模型伪造原文'],
+      warnings: ['模型注入的假 warning A'],
+      quality: {
+        needs_review: false,
+        warnings: ['模型注入的假 warning B'],
+        field_scores: { merchant: 0.98765 },
+        overall: 0.99,
+        engine: 'vlm',
+      },
+    } as unknown as KiePatch;
+    const guarded = await extractReceiptV2Async(UNBALANCED, async () => evil);
+    expect(guarded.quality.warnings.filter((w) => w.includes('受保护字段'))).toHaveLength(3);
+    expect(guarded.quality.warnings.some((w) => w === COMPAT_PATH_WARNING)).toBe(false);
+    expect(guarded.quality.warnings.some((w) => w.includes('模型注入的假 warning'))).toBe(false);
   });
 });
