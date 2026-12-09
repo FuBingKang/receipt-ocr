@@ -5,7 +5,7 @@
 - 项目正式命名 **Utiny（优匣）**，含义 U + tiny = Utility + tiny；标语 `Tiny but useful web utilities`。
 - 定位：轻量 SaaS 工具站，Vue 3 + Vite + TypeScript + Vue Router（hash 路由），打开即用、无需注册、数据留浏览器。
 - 工具清单：JSON 格式化/压缩/校验、代码对比、时间戳转换、配色工具、正则测试、小票 OCR 解析。后续还会继续加工具。
-- 已上线：JSON 工具、代码对比、小票 OCR；时间戳 / 配色 / 正则仍是 `soon`，路由指向占位页。
+- 已上线：JSON 工具、代码对比、时间戳转换、小票 OCR；配色 / 正则仍是 `soon`，路由指向占位页。
 
 ## 架构约定
 
@@ -13,6 +13,7 @@
 - 外壳布局在 `src/App.vue`（顶栏 + 侧边栏 + RouterView），窄屏侧边栏变横向滚动导航。
 - 视图放 `src/views/`，按需加载；OCR 页面是 `ReceiptOcrView.vue`，相关模块在 `src/ocr/`、`src/extract/`、`src/schema/`、`src/export/`、`src/store/`。
 - 代码对比是零依赖模块 `src/diff/`（Myers + 逐词 + 语法着色 + patch）+ `views/DiffView.vue`；改 diff 契约先动 `types.ts` 再到 `compute.ts`。
+- 时间戳工具是零依赖模块 `src/time/` + `views/TimestampView.vue`：`units.ts`（BigInt 纳秒、十进制无损换算、位数识别）、`timezone.ts`（Intl + wallTimeToUtc 不动点迭代，是「指定 IANA 时区的日期 → UTC」正确的关键）、`format.ts`（dayjs 风格 token / 日历信息）、`parse.ts`（多格式日期解析）、`convert.ts`（结果组装 / 批量 / 日期计算）、`snippets.ts`（速查）。改时间语义优先动 `timezone.ts` 与 `units.ts`；UI 高频刷新用秒级时钟，别把 Intl 格式化挂在 100ms 时钟上。
 - hash 路由，静态托管无需服务端 rewrite；部署需 COOP/COEP 头以启用多线程 WASM。
 
 ## OCR v2 结构化架构（2026-12-09 重大重构）
@@ -29,5 +30,5 @@
 ## 环境注意事项
 
 - 本机 `pnpm build` 会因 safe-delete 清 dist 超时失败（环境钩子问题，非代码问题）；验证用 `pnpm exec vue-tsc --noEmit && pnpm exec vite build --emptyOutDir=false`。
-- `pnpm test` 偶发 EPERM，设置 `TMPDIR` 到工作区内的 `node_modules/.vitest-tmp` 可解决。
+- `pnpm test` 偶发 EPERM（写 `%LOCALAPPDATA%/Temp`），Windows 上要**同时**设 `TEMP` / `TMP` / `TMPDIR` 到工作区内的 `node_modules/.vitest-tmp`（只设 TMPDIR 不够）；必要时加 `--no-file-parallelism`。
 - jsDelivr 模型下载极慢（约 9~45 KB/s）且易截断；模型损坏时优先从 `dist/models/ppocrv5/` 恢复，不要盲目重下。`scripts/fetch-models.mjs` 按字节数校验。

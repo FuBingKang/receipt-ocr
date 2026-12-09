@@ -29,6 +29,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/ReceiptOcrView.vue'),
     meta: { title: '小票 OCR 解析' },
   },
+  {
+    path: '/timestamp',
+    name: 'timestamp',
+    component: () => import('../views/TimestampView.vue'),
+    meta: { title: '时间戳转换' },
+  },
   ...TOOLS.filter((tool) => tool.status === 'soon').map(
     (tool): RouteRecordRaw => ({
       path: tool.path,
