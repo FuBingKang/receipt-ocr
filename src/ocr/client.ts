@@ -11,7 +11,20 @@ export interface OcrLine {
   box: [number, number][];
 }
 
-export type ProgressHandler = (done: number, total: number, stage: string) => void;
+/** 模型下载阶段的附加信息；识别阶段只有 done/total/stage 有意义 */
+export interface ProgressDetail {
+  bytesLoaded?: number;
+  bytesTotal?: number;
+  percent?: number;
+  file?: string;
+}
+
+export type ProgressHandler = (
+  done: number,
+  total: number,
+  stage: string,
+  detail?: ProgressDetail,
+) => void;
 
 export interface OcrClient {
   recognize(file: Blob, onProgress?: ProgressHandler): Promise<OcrLine[]>;
@@ -37,7 +50,7 @@ export function createOcrClient(): OcrClient {
         const handler = (e: MessageEvent) => {
           const msg = e.data;
           if (msg?.type === 'progress') {
-            onProgress?.(msg.done, msg.total, msg.stage);
+            onProgress?.(msg.done ?? 0, msg.total ?? 0, msg.stage ?? '', msg.detail);
           } else if (msg?.type === 'result') {
             cleanup();
             resolve(msg.lines as OcrLine[]);

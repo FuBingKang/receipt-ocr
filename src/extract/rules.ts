@@ -16,7 +16,8 @@ export interface Anchor {
 
 /** 合计类锚点，按权重降序尝试 */
 export const TOTAL_ANCHORS: Anchor[] = [
-  { label: '实收金额', re: /实收金额|实收合计/, weight: 0.99 },
+  // 「实收」在小票上常单独出现，必须和「实收金额」一样按最高权重处理
+  { label: '实收', re: /实收金额|实收合计|实收款?/, weight: 0.99 },
   { label: '实付', re: /实付金额|实付款?/, weight: 0.97 },
   { label: '应收', re: /应收金额|应收款?/, weight: 0.95 },
   { label: '应付', re: /应付金额|应付款?/, weight: 0.95 },
@@ -29,8 +30,10 @@ export const TOTAL_ANCHORS: Anchor[] = [
 export const NEGATIVE_ANCHOR =
   /找零|余额|积分|折扣|优惠|抹零|立减|满减|代金券|券|预付|充值|退款|退货|押金|税额|税金|税率|服务费|餐位费|打包费/;
 
-export const DATE_PATTERN = /(20\d{2})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})/;
-export const DATE_COMPACT = /(20\d{2})(\d{2})(\d{2})/;
+// 日期后面不能直接跟数字，否则「2026-12-0812345」这类带后缀的单号会被截成日期
+export const DATE_PATTERN = /(20\d{2})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})(?!\d)/;
+// 紧凑日期必须是一个独立的 8 位数字串：前后都不能还有数字
+export const DATE_COMPACT = /(?<!\d)(20\d{2})(\d{2})(\d{2})(?!\d)/;
 export const TIME_PATTERN = /(\d{1,2}):(\d{2})(?::\d{2})?/;
 
 /** 商户名黑名单：这些行不是店名 */
@@ -69,6 +72,14 @@ export const TAX_PATTERNS: RegExp[] = [/税额\s*[:：]?\s*(?:¥\s*)?([\d.]+)/, 
  * 这些不计入"商品明细"，但会计入合计，交叉校验必须单独加回来
  */
 export const CHARGE_PATTERN = /服务费|餐位费|茶位费|打包费|配送费|开瓶费|加工费|餐具费/;
+
+/**
+ * 附加费金额候选的截断词。
+ * OCR 常把「餐位费 4.00 合计 78.00」拼成一行，整行取最后一个金额会拿到合计；
+ * 附加费名本身也列进来，这样同一行的多个附加费能逐个拆开取各自金额。
+ */
+export const CHARGE_STOP =
+  /合计|总计|小计|总额|实收|实付|应收|应付|找零|余额|积分|折扣|优惠|抹零|立减|满减|税额|税金|支付|现金|微信|支付宝|银行卡|会员|服务费|餐位费|茶位费|打包费|配送费|开瓶费|加工费|餐具费/;
 
 /** 按类别可以覆盖的默认预处理参数 */
 export const CATEGORY_PREPROCESS = {

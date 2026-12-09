@@ -6,6 +6,7 @@
  */
 import type { OcrLine } from '../ocr/client';
 import {
+  findMoney,
   normalizeLine,
   pickMoney,
   round2,
@@ -13,6 +14,7 @@ import {
 } from './normalize';
 import {
   CHARGE_PATTERN,
+  CHARGE_STOP,
   DATE_COMPACT,
   DATE_PATTERN,
   ITEM_3COL,
@@ -35,10 +37,39 @@ interface Row {
   top: number;
   bottom: number;
   left: number;
+  right: number;
   confidence: number;
 }
 
 const EPS = 0.02;
+
+/** 一段区间在较小区间上的重叠比例，用于判断两个框是不是同一个位置 */
+function overlapRatio(a1: number, a2: number, b1: number, b2: number): number {
+  const overlap = Math.min(a2, b2) - Math.max(a1, b1);
+  if (overlap <= 0) return 0;
+  return overlap / Math.max(1, Math.min(a2 - a1, b2 - b1));
+}
+
+/**
+ * 最长公共子序列相似度。
+ * 长图切块的重叠区会让同一行被识别两次，两次结果可能差一两个字符，
+ * 精确相等不够用；用 LCS 比值能抓住这种近似重复，又不会把不同列的不同文本合并。
+ */
+function textSimilarity(a: string, b: string): number {
+  if (a === b) return 1;
+  if (!a || !b) return 0;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  let prev = new Uint16Array(short.length + 1);
+  let cur = new Uint16Array(short.length + 1);
+  for (let i = 1; i <= long.length; i++) {
+    for (let j = 1; j <= short.length; j++) {
+      cur[j] = long[i - 1] === short[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    }
+    [prev, cur] = [cur, prev];
+    cur.fill(0);
+  }
+  return prev[short.length] / long.length;
+}
 
 /** 按 bbox 的纵向重叠把散乱文本行聚成视觉行，行内按 x 排序 */
 export function groupRows(lines: OcrLine[]): Row[] {
@@ -47,18 +78,38 @@ export function groupRows(lines: OcrLine[]): Row[] {
     .map((l) => {
       const ys = l.box.map((p) => p[1]);
       const xs = l.box.map((p) => p[0]);
+      const left = Math.min(...xs);
+      const right = Math.max(...xs);
       return {
         text: normalizeLine(l.text),
         top: Math.min(...ys),
         bottom: Math.max(...ys),
-        left: Math.min(...xs),
+        left,
+        right,
         confidence: l.confidence,
       };
     })
     .sort((a, b) => a.top - b.top || a.left - b.left);
 
-  const groups: (typeof items)[] = [];
+  // 去掉切块重叠区产生的重复文本框：位置重合 + 文本近似才算重复。
+  // 同一视觉行里不同列的文本（品名 / 数量 / 金额）x 不重叠，不会被删。
+  const unique: typeof items = [];
   for (const it of items) {
+    const dup = unique.find(
+      (d) =>
+        overlapRatio(d.top, d.bottom, it.top, it.bottom) > 0.5 &&
+        overlapRatio(d.left, d.right, it.left, it.right) > 0.6 &&
+        textSimilarity(d.text, it.text) >= 0.85,
+    );
+    if (dup) {
+      dup.confidence = Math.max(dup.confidence, it.confidence);
+      continue;
+    }
+    unique.push(it);
+  }
+
+  const groups: (typeof unique)[] = [];
+  for (const it of unique) {
     const last = groups[groups.length - 1];
     if (last) {
       const ref = last[0];
@@ -72,9 +123,10 @@ export function groupRows(lines: OcrLine[]): Row[] {
     groups.push([it]);
   }
 
-  return groups.map((group) => {
+  const rows: Row[] = [];
+  for (const group of groups) {
     const sorted = [...group].sort((a, b) => a.left - b.left);
-    return {
+    const row: Row = {
       text: sorted
         .map((x) => x.text)
         .join(' ')
@@ -83,9 +135,22 @@ export function groupRows(lines: OcrLine[]): Row[] {
       top: Math.min(...sorted.map((x) => x.top)),
       bottom: Math.max(...sorted.map((x) => x.bottom)),
       left: Math.min(...sorted.map((x) => x.left)),
+      right: Math.max(...sorted.map((x) => x.right)),
       confidence: sorted.reduce((s, x) => s + x.confidence, 0) / sorted.length,
     };
-  });
+    // 两次识别的纵坐标偶尔错开几像素，进不了同一组，这里再兜一道
+    const dup = rows.find(
+      (r) =>
+        textSimilarity(r.text, row.text) >= 0.9 &&
+        overlapRatio(r.top, r.bottom, row.top, row.bottom) > 0.3,
+    );
+    if (dup) {
+      dup.confidence = Math.max(dup.confidence, row.confidence);
+      continue;
+    }
+    rows.push(row);
+  }
+  return rows;
 }
 
 function matchTotal(rows: Row[]): FieldResult<number> | null {
@@ -258,12 +323,23 @@ function matchItems(rows: Row[]): ItemLine[] {
 
 function matchCharges(rows: Row[]): ItemLine[] {
   const charges: ItemLine[] = [];
+  // 一行里可能印多个附加费，或附加费与合计被 OCR 拼到同一行
+  const re = new RegExp(CHARGE_PATTERN.source, 'g');
   for (const row of rows) {
-    if (!CHARGE_PATTERN.test(row.text)) continue;
-    const value = pickMoney(stripDates(row.text));
-    if (value === null || value <= 0) continue;
-    const name = (row.text.match(CHARGE_PATTERN) ?? ['其他费用'])[0];
-    charges.push({ name, amount: value });
+    re.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(row.text)) !== null) {
+      const rest = row.text.slice(m.index + m[0].length);
+      // 只保留「附加费名之后、下一个附加费名 / 合计等词之前」这一段，
+      // 否则 pickMoney 式的整行取值会把票面合计当成附加费金额
+      const cut = rest.search(CHARGE_STOP);
+      const scope = stripDates(cut >= 0 ? rest.slice(0, cut) : rest);
+      // 金额紧跟名称，取第一个两位小数，不取整行最后一个
+      const hits = findMoney(scope);
+      const hit = hits.find((h) => h.decimals === 2) ?? hits[0];
+      if (!hit || hit.value <= 0) continue;
+      charges.push({ name: m[0], amount: hit.value });
+    }
   }
   return charges;
 }
