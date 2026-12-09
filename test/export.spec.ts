@@ -82,14 +82,26 @@ describe('validateRecord', () => {
     expect(issues.some((i) => i.field === 'tax' && i.level === 'warn')).toBe(true);
   });
 
-  it('手动修正的明细、附加费金额不合法时给出 error', () => {
+  it('手动修正的明细、调整项金额不是有限数时给出 error', () => {
     const issues = validateRecord({
       ...base,
       items: [{ name: '异常明细', amount: Number.NaN }],
-      charges: [{ name: '异常费用', amount: -1 }],
+      charges: [{ name: '异常费用', amount: Number.POSITIVE_INFINITY }],
     });
     expect(issues.some((i) => i.field === 'items' && i.level === 'error')).toBe(true);
     expect(issues.some((i) => i.field === 'charges' && i.level === 'error')).toBe(true);
+  });
+
+  // v2 起 adjustments 承载折扣 / 优惠券，负数是有符号的合法值，
+  // 勾稽求和必须把它算进去，而不是判为非法。
+  it('负的调整项合法，并参与明细 + 附加费 = 合计的勾稽', () => {
+    const issues = validateRecord({
+      ...base,
+      total: 51,
+      items: [{ name: '米饭', amount: 56 }],
+      charges: [{ name: '折扣', amount: -5 }],
+    });
+    expect(issues).toHaveLength(0);
   });
 });
 

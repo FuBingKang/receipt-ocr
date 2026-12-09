@@ -57,8 +57,9 @@ export function toCsv(records: ReceiptRecord[]): string {
   return '\ufeff' + rows.join('\r\n') + '\r\n';
 }
 
-export function downloadCsv(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+/** 通用文本下载，CSV 与结构化 JSON 共用 */
+export function downloadText(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -68,4 +69,8 @@ export function downloadCsv(filename: string, content: string): void {
   a.remove();
   // 立刻 revoke 在部分浏览器会让下载中断，延后释放
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadCsv(filename: string, content: string): void {
+  downloadText(filename, content, 'text/csv;charset=utf-8');
 }

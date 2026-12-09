@@ -65,9 +65,11 @@ export function validateRecord(r: RecordLike): Issue[] {
   if (badItem) {
     issues.push({ field: 'items', level: 'error', message: `明细「${badItem.name || '未命名'}」金额不合法` });
   }
-  const badCharge = r.charges.find((c) => !Number.isFinite(c.amount) || c.amount < 0);
+  // v2 起 charges 承载全部调整项，折扣 / 优惠券是有符号负数，
+  // 不能再把负金额判为非法；下方勾稽求和也依赖这个符号语义。
+  const badCharge = r.charges.find((c) => !Number.isFinite(c.amount));
   if (badCharge) {
-    issues.push({ field: 'charges', level: 'error', message: `附加费「${badCharge.name || '未命名'}」金额不合法` });
+    issues.push({ field: 'charges', level: 'error', message: `调整项「${badCharge.name || '未命名'}」金额不合法` });
   }
 
   if (r.total === null || !Number.isFinite(r.total) || r.total <= 0) {

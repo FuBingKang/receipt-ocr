@@ -187,8 +187,13 @@ function matchMerchant(rows: Row[]): FieldResult<string> | null {
     .map((row, i) => ({
       row,
       i,
-      // 先剔掉"欢迎光临"这类噪声词，否则整行会被黑名单误杀
-      text: row.text.replace(MERCHANT_NOISE, '').replace(/\s+/g, ''),
+      // 只保留含中文的 token：手拍小票常把背景广告（DWN BUTTER）和重复店名
+      // 拼进同一行，纯英文 token 一律丢掉，中文店名仍可多段拼接
+      text: row.text
+        .replace(MERCHANT_NOISE, '')
+        .split(/\s+/)
+        .filter((token) => /[\u4e00-\u9fa5]{2,}/.test(token))
+        .join(''),
     }))
     .filter(({ text }) => {
       if (!text) return false;
