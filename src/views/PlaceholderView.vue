@@ -40,20 +40,20 @@ const tool = computed(() => getTool(props.toolId));
 .placeholder {
   max-width: 720px;
   margin: 0 auto;
-  color: #111827;
-  font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
+  color: var(--text);
+  font-family: var(--font-body);
 }
 
 .back {
   display: inline-block;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-dim);
   text-decoration: none;
   margin-bottom: 22px;
 }
 
 .back:hover {
-  color: #4f46e5;
+  color: var(--signal);
 }
 
 .head {
@@ -68,8 +68,8 @@ const tool = computed(() => getTool(props.toolId));
   width: 64px;
   height: 64px;
   border-radius: 16px;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: var(--signal-tint);
+  color: var(--signal);
   display: grid;
   place-items: center;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -81,7 +81,7 @@ const tool = computed(() => getTool(props.toolId));
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 h1 {
@@ -92,13 +92,13 @@ h1 {
 
 .head p {
   margin: 0;
-  color: #6b7280;
+  color: var(--text-dim);
   font-size: 13px;
 }
 
 .card {
-  background: #fff;
-  border: 1px solid #e8eaf0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
   padding: 24px 26px;
 }
@@ -121,30 +121,30 @@ li {
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: #374151;
+  color: var(--text);
 }
 
 .tick {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #c7d2fe;
+  background: var(--signal-tint);
   flex: none;
 }
 
 .note {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-muted);
   margin: 0 0 12px;
   padding-top: 18px;
-  border-top: 1px solid #f0f1f4;
+  border-top: 1px solid var(--border);
 }
 
 .cta {
   display: inline-flex;
   font-size: 13px;
   font-weight: 600;
-  color: #4f46e5;
+  color: var(--signal);
   text-decoration: none;
 }
 

@@ -236,7 +236,7 @@ function matchDate(rows: Row[]): { date: FieldResult<string> | null; time: strin
         confidence: 0.95,
         source: row.text,
       },
-      time: t ? `${t[1].padStart(2, '0')}:${t[2]}` : null,
+      time: t ? `${t[1].padStart(2, '0')}:${t[2]}${t[3] ? `:${t[3]}` : ''}` : null,
     };
   }
   return { date: null, time: null };

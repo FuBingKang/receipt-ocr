@@ -55,8 +55,8 @@ export function validateRecord(r: RecordLike): Issue[] {
     issues.push({ field: 'date', level: 'error', message: '日期不存在，请检查月份和日' });
   }
 
-  if (r.time && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(r.time.trim())) {
-    issues.push({ field: 'time', level: 'warn', message: '时间格式应为 HH:MM' });
+  if (r.time && !/^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(r.time.trim())) {
+    issues.push({ field: 'time', level: 'warn', message: '时间格式应为 HH:MM:SS' });
   }
   if (r.tax != null && (!Number.isFinite(r.tax) || r.tax < 0)) {
     issues.push({ field: 'tax', level: 'warn', message: '税额不合法' });

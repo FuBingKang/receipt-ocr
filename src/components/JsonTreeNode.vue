@@ -10,7 +10,7 @@ const props = defineProps<{
   collapseToken: number;
 }>();
 
-const emit = defineEmits<{ copy: [text: string] }>();
+const emit = defineEmits<{ copy: [text: string, label?: string] }>();
 
 const open = ref(props.depth < 2);
 watch(
@@ -52,13 +52,18 @@ const kindLabel: Record<Node['kind'], string> = {
   null: '空值',
 };
 
-function copyPath(): void {
-  emit('copy', props.node.path);
+function copyKey(): void {
+  // 根节点没有 key，退回 $；其余只复制属性名，不复制完整路径
+  emit('copy', props.node.key || props.node.path, '键名');
+}
+
+function forwardCopy(text: string, label?: string): void {
+  emit('copy', text, label);
 }
 
 function copyValue(): void {
   const value = props.node.value;
-  emit('copy', typeof value === 'string' ? value : JSON.stringify(value, null, 2));
+  emit('copy', typeof value === 'string' ? value : JSON.stringify(value, null, 2), '值');
 }
 </script>
 
@@ -76,7 +81,7 @@ function copyValue(): void {
       </button>
       <span v-else class="caret-space"></span>
 
-      <button class="key" type="button" :title="`复制路径 ${node.path}`" @click="copyPath">
+      <button class="key" type="button" :title="`复制键名 ${node.key || node.path}`" @click="copyKey">
         {{ node.key || '$' }}
       </button>
       <span class="colon">:</span>
@@ -103,7 +108,7 @@ function copyValue(): void {
         :filter="filter"
         :expand-token="expandToken"
         :collapse-token="collapseToken"
-        @copy="emit('copy', $event)"
+        @copy="forwardCopy"
       />
     </div>
   </div>
@@ -192,7 +197,7 @@ function copyValue(): void {
 }
 
 .kind {
-  font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
+  font-family: var(--font-body);
   font-size: 10px;
   color: #9ca3af;
   background: #f3f4f6;
@@ -201,7 +206,7 @@ function copyValue(): void {
 }
 
 .truncated {
-  font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
+  font-family: var(--font-body);
   font-size: 10px;
   color: #b45309;
 }

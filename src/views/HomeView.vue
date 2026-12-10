@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { TOOLS, TOOL_GROUPS, isReady, type ToolGroup } from '../tools';
 
@@ -13,61 +13,106 @@ const grouped = computed(() => {
 function scrollToTools() {
   document.getElementById('tool-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+/* 首页玻璃面板：实时本地时钟 + 秒针 */
+const now = ref(new Date());
+let timer: number | undefined;
+onMounted(() => {
+  timer = window.setInterval(() => { now.value = new Date(); }, 1000);
+});
+onUnmounted(() => {
+  if (timer !== undefined) window.clearInterval(timer);
+});
+const clock = computed(() =>
+  now.value.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+);
+const handAngle = computed(() => now.value.getSeconds() * 6);
 </script>
 
 <template>
   <div class="home">
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow">UTINY · 优匣</span>
-        <h1>把常用操作，<br />收进一个小盒子。</h1>
+        <div class="hero-tag"><span class="tick"></span>UTINY / UTILITY BOX</div>
+        <h1>把常用操作，<br />收进一个盒子<span class="punct">.</span></h1>
         <p class="tagline">Tiny but useful web utilities.</p>
         <p class="intro">打开即用，无需注册。数据留在你的浏览器里，不被上传。</p>
         <div class="hero-actions">
-          <RouterLink class="primary" to="/receipt-ocr">试试小票 OCR</RouterLink>
-          <button class="secondary" type="button" @click="scrollToTools">浏览全部工具</button>
+          <RouterLink class="btn-primary" to="/receipt-ocr">试试小票 OCR</RouterLink>
+          <button class="btn-glass" type="button" @click="scrollToTools">浏览全部工具</button>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="art-card main">
-          <span class="art-mark">U</span>
-          <span class="art-lines"><i></i><i></i><i></i></span>
+
+      <div class="hero-panel" aria-hidden="true">
+        <div class="panel-head">
+          <span>SYS / MONITOR</span>
+          <span class="live-dot"></span>
         </div>
-        <div class="art-chip chip-a">{}</div>
-        <div class="art-chip chip-b">.*</div>
-        <div class="art-chip chip-c">#</div>
+        <div class="dial">
+          <div class="dial-hand" :style="{ transform: `translate(-50%, -100%) rotate(${handAngle}deg)` }"></div>
+          <div class="dial-core">
+            <span class="dial-time">{{ clock }}</span>
+            <span class="dial-label">LOCAL TIME</span>
+          </div>
+        </div>
+        <div class="panel-readouts">
+          <div><span>MODULES</span><b>{{ TOOLS.length }}</b></div>
+          <div><span>ONLINE</span><b>{{ readyCount }}</b></div>
+          <div><span>UPLINK</span><b class="off">OFF</b></div>
+        </div>
       </div>
     </section>
 
-    <section class="metrics" aria-label="站点概览">
-      <div><strong>{{ TOOLS.length }}</strong><span>个工具</span></div>
-      <div><strong>{{ readyCount }}</strong><span>个已上线</span></div>
-      <div><strong>0</strong><span>次上传</span></div>
-      <div><strong>∞</strong><span>次使用</span></div>
+    <section class="readouts" aria-label="站点概览">
+      <div class="readout">
+        <span class="readout-label">MODULES</span>
+        <strong>{{ TOOLS.length }}</strong>
+        <span class="readout-unit">个工具</span>
+      </div>
+      <div class="readout">
+        <span class="readout-label">ONLINE</span>
+        <strong>{{ readyCount }}</strong>
+        <span class="readout-unit">个已上线</span>
+      </div>
+      <div class="readout">
+        <span class="readout-label">UPLOADS</span>
+        <strong>0</strong>
+        <span class="readout-unit">次上传</span>
+      </div>
+      <div class="readout">
+        <span class="readout-label">RUNS</span>
+        <strong>∞</strong>
+        <span class="readout-unit">次使用</span>
+      </div>
     </section>
 
-    <section id="tool-list" class="tool-list">
-      <header class="section-head">
+    <section id="tool-list" class="index">
+      <header class="index-head">
         <div>
-          <h2>工具箱</h2>
+          <h2>工具索引</h2>
           <p>按场景分组，点开就能用。</p>
         </div>
-        <span class="count">{{ TOOLS.length }} 个工具 · 持续增加</span>
+        <span class="count">{{ TOOLS.length }} MODULES / {{ readyCount }} ONLINE</span>
       </header>
 
       <div v-for="group in TOOL_GROUPS" :key="group" class="group">
-        <h3>{{ group }}</h3>
-        <div class="grid">
-          <RouterLink v-for="tool in grouped[group]" :key="tool.id" class="card" :to="tool.path">
-            <span class="mark">{{ tool.mark }}</span>
-            <span class="card-body">
-              <span class="card-title">
-                {{ tool.name }}
-                <i v-if="isReady(tool)" class="live" title="已上线"></i>
-              </span>
-              <span class="card-desc">{{ tool.description }}</span>
+        <div class="group-head"><span>{{ group }}</span><i></i></div>
+        <div class="rows">
+          <RouterLink
+            v-for="tool in grouped[group]"
+            :key="tool.id"
+            class="row"
+            :to="tool.path"
+          >
+            <span class="row-mark">{{ tool.mark }}</span>
+            <span class="row-main">
+              <span class="row-title">{{ tool.name }}</span>
+              <span class="row-desc">{{ tool.description }}</span>
             </span>
-            <span class="status" :class="tool.status">{{ isReady(tool) ? '可用' : '规划中' }}</span>
+            <span class="row-state" :class="tool.status">
+              <i class="dot"></i>{{ isReady(tool) ? 'ONLINE' : 'PLANNED' }}
+            </span>
+            <span class="row-enter"></span>
           </RouterLink>
         </div>
       </div>
@@ -77,234 +122,333 @@ function scrollToTools() {
 
 <style scoped>
 .home {
-  max-width: 1080px;
+  max-width: 1180px;
   margin: 0 auto;
-  color: #111827;
-  font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
 }
 
+/* ── Hero ──────────────────────────────────────────── */
 .hero {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
+  grid-template-columns: 1.15fr 0.85fr;
   align-items: center;
-  gap: 40px;
-  padding: 44px 0 36px;
+  gap: 56px;
+  padding: 44px 0 8px;
 }
 
-.eyebrow {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   letter-spacing: 0.16em;
-  color: #4f46e5;
-  background: #eef2ff;
-  border-radius: 999px;
-  padding: 5px 12px;
+  color: var(--signal);
+}
+
+.hero-tag .tick {
+  width: 20px;
+  height: 1px;
+  background: var(--signal);
 }
 
 h1 {
-  font-size: clamp(30px, 4vw, 44px);
-  line-height: 1.24;
-  letter-spacing: -0.02em;
-  margin: 18px 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5vw, 66px);
   font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 20px 0 18px;
+  color: var(--text);
+}
+
+.punct {
+  color: var(--signal);
 }
 
 .tagline {
   margin: 0;
-  color: #374151;
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text-dim);
 }
 
 .intro {
-  margin: 8px 0 26px;
-  color: #6b7280;
+  margin: 12px 0 30px;
+  color: var(--text-muted);
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.8;
+  max-width: 46ch;
 }
 
 .hero-actions {
   display: flex;
-  gap: 10px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
-.primary,
-.secondary {
+.btn-primary,
+.btn-glass {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 18px;
-  border-radius: 8px;
+  padding: 12px 22px;
+  border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  border: 1px solid transparent;
+  transition: transform 0.16s, box-shadow 0.16s;
 }
 
-.primary {
-  background: #4f46e5;
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.2);
+.btn-primary {
+  color: var(--on-signal);
+  background: var(--signal);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 4px 4px 10px rgba(163, 177, 198, 0.45), -4px -4px 10px rgba(255, 255, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
-.primary:hover {
-  background: #4338ca;
+.btn-primary:hover {
+  transform: translateY(-1px);
 }
 
-.secondary {
-  background: #fff;
-  color: #374151;
-  border-color: #e5e7eb;
+.btn-primary:active {
+  transform: translateY(0);
+  box-shadow: var(--pressed);
 }
 
-.secondary:hover {
-  border-color: #c7c9d1;
+.btn-glass {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--raised-sm), inset 0 1px 0 var(--glass-highlight);
 }
 
-.hero-art {
+.btn-glass:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.btn-glass:active {
+  transform: translateY(0);
+  box-shadow: var(--pressed);
+}
+
+/* ── 玻璃展示面板 ──────────────────────────────────── */
+.hero-panel {
   position: relative;
-  height: 240px;
-  display: grid;
-  place-items: center;
+  border-radius: 18px;
+  padding: 18px 20px 20px;
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--raised), inset 0 1px 0 var(--glass-highlight);
 }
 
-.art-card {
-  width: 210px;
-  height: 150px;
-  background: #fff;
-  border: 1px solid #e8eaf0;
-  border-radius: 16px;
-  box-shadow: 0 20px 50px rgba(17, 24, 39, 0.08);
+.panel-head {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 24px;
-  transform: rotate(-3deg);
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(140, 160, 185, 0.2);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
 }
 
-.art-mark {
-  font-size: 38px;
-  font-weight: 800;
-  color: #fff;
-  background: #4f46e5;
-  width: 62px;
-  height: 62px;
-  border-radius: 16px;
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 3px rgba(44, 122, 123, 0.14);
+}
+
+.dial {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  margin: 22px auto 18px;
   display: grid;
   place-items: center;
-  letter-spacing: -0.06em;
 }
 
-.art-lines {
-  display: grid;
-  gap: 9px;
-  flex: 1;
-}
-
-.art-lines i {
-  height: 7px;
-  border-radius: 4px;
-  background: #eef0f5;
-}
-
-.art-lines i:nth-child(2) {
-  width: 70%;
-}
-
-.art-lines i:nth-child(3) {
-  width: 45%;
-}
-
-.art-chip {
+.dial::before {
+  content: '';
   position: absolute;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(140, 160, 185, 0.42) 0deg 0.7deg, transparent 0.7deg 9deg);
+  -webkit-mask: radial-gradient(transparent 0 77px, #000 78px 85px, transparent 86px);
+  mask: radial-gradient(transparent 0 77px, #000 78px 85px, transparent 86px);
+}
+
+.dial::after {
+  content: '';
+  position: absolute;
+  inset: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 160, 185, 0.28);
+  box-shadow: var(--pressed);
+}
+
+.dial-hand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 62px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--signal), transparent);
+  transform-origin: bottom center;
+  z-index: 1;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dial-core {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 5px;
+  text-align: center;
+}
+
+.dial-time {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dial-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.panel-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid rgba(140, 160, 185, 0.2);
+  padding-top: 14px;
+}
+
+.panel-readouts div {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  border-right: 1px solid rgba(140, 160, 185, 0.2);
+}
+
+.panel-readouts div:last-child {
+  border-right: none;
+}
+
+.panel-readouts span {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.panel-readouts b {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.panel-readouts b.off {
+  color: var(--success);
   font-size: 13px;
-  font-weight: 700;
-  color: #4f46e5;
-  background: #fff;
-  border: 1px solid #e8eaf0;
-  border-radius: 10px;
-  padding: 8px 12px;
-  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.07);
 }
 
-.chip-a {
-  top: 18px;
-  right: 14px;
-  transform: rotate(6deg);
-}
-
-.chip-b {
-  bottom: 28px;
-  left: 6px;
-  transform: rotate(-7deg);
-}
-
-.chip-c {
-  bottom: 8px;
-  right: 40px;
-  transform: rotate(4deg);
-}
-
-.metrics {
+/* ── 玻璃读数条 ────────────────────────────────────── */
+.readouts {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1px;
-  background: #e8eaf0;
-  border: 1px solid #e8eaf0;
-  border-radius: 12px;
+  margin: 48px 0 56px;
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--raised), inset 0 1px 0 var(--glass-highlight);
   overflow: hidden;
 }
 
-.metrics div {
-  background: #fff;
-  padding: 16px 20px;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+.readout {
+  display: grid;
+  gap: 6px;
+  padding: 18px 22px;
+  border-right: 1px solid rgba(140, 160, 185, 0.2);
 }
 
-.metrics strong {
-  font-size: 20px;
-  letter-spacing: -0.02em;
+.readout:last-child {
+  border-right: none;
 }
 
-.metrics span {
-  font-size: 12px;
-  color: #6b7280;
+.readout-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
 }
 
-.tool-list {
-  padding: 40px 0 20px;
-  scroll-margin-top: 24px;
+.readout strong {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--text);
 }
 
-.section-head {
+.readout-unit {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ── 工具索引 ──────────────────────────────────────── */
+.index {
+  scroll-margin-top: 28px;
+  padding-bottom: 24px;
+}
+
+.index-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
-.section-head h2 {
-  font-size: 22px;
-  margin: 0 0 4px;
-  letter-spacing: -0.01em;
+.index-head h2 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0 0 6px;
+  color: var(--text);
 }
 
-.section-head p {
+.index-head p {
   margin: 0;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
 .count {
-  font-size: 12px;
-  color: #9ca3af;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
   white-space: nowrap;
 }
 
@@ -312,115 +456,163 @@ h1 {
   margin-top: 28px;
 }
 
-.group h3 {
-  font-size: 12px;
-  font-weight: 700;
-  color: #9ca3af;
-  letter-spacing: 0.08em;
-  margin: 0 0 12px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 12px;
-}
-
-.card {
+.group-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
-  background: #fff;
-  border: 1px solid #e8eaf0;
-  border-radius: 12px;
-  padding: 18px;
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.group-head i {
+  flex: 1;
+  height: 1px;
+  background: rgba(140, 160, 185, 0.22);
+}
+
+.rows {
+  display: grid;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 15px 18px;
+  border-radius: 13px;
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  background: var(--glass-soft);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.18s, box-shadow 0.18s, transform 0.18s;
 }
 
-.card:hover {
-  border-color: #c7d2fe;
-  box-shadow: 0 10px 24px rgba(17, 24, 39, 0.06);
+.row:hover {
+  background: var(--glass-strong);
+  box-shadow: var(--raised-sm);
   transform: translateY(-2px);
 }
 
-.mark {
+.row-mark {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: #f5f6fa;
-  color: #4f46e5;
+  color: var(--signal);
   display: grid;
   place-items: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 15px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: var(--raised-sm);
 }
 
-.card-body {
+.row-main {
   display: grid;
   gap: 5px;
   min-width: 0;
   flex: 1;
 }
 
-.card-title {
+.row-title {
   font-size: 14px;
-  font-weight: 650;
-  display: flex;
-  align-items: center;
-  gap: 7px;
+  font-weight: 600;
+  color: var(--text);
 }
 
-.live {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #10b981;
-}
-
-.card-desc {
+.row-desc {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-muted);
   line-height: 1.6;
 }
 
-.status {
+.row-state {
   flex: none;
-  font-size: 11px;
-  color: #9ca3af;
-  background: #f5f6fa;
-  border-radius: 999px;
-  padding: 3px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
 }
 
-.status.ready {
-  color: #047857;
-  background: #ecfdf5;
+.row-state .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-faint);
 }
 
-@media (max-width: 860px) {
+.row-state.ready {
+  color: var(--success);
+}
+
+.row-state.ready .dot {
+  background: var(--success);
+  box-shadow: 0 0 0 3px rgba(47, 133, 90, 0.14);
+}
+
+.row-enter {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid rgba(140, 160, 185, 0.5);
+  border-top: 1.5px solid rgba(140, 160, 185, 0.5);
+  transform: rotate(45deg);
+  transition: border-color 0.18s;
+}
+
+.row:hover .row-enter {
+  border-color: var(--signal);
+}
+
+/* ── 响应式 ────────────────────────────────────────── */
+@media (max-width: 960px) {
   .hero {
     grid-template-columns: 1fr;
-    padding-top: 28px;
+    gap: 36px;
+    padding-top: 32px;
   }
-  .hero-art {
-    display: none;
-  }
-  .metrics {
-    grid-template-columns: repeat(2, 1fr);
+
+  .hero-panel {
+    max-width: 420px;
   }
 }
 
-@media (max-width: 520px) {
-  .section-head {
-    align-items: flex-start;
-    flex-direction: column;
+@media (max-width: 620px) {
+  .readouts {
+    grid-template-columns: repeat(2, 1fr);
   }
-  .grid {
-    grid-template-columns: 1fr;
+
+  .readout:nth-child(2) {
+    border-right: none;
+  }
+
+  .readout:nth-child(-n + 2) {
+    border-bottom: 1px solid rgba(140, 160, 185, 0.2);
+  }
+
+  .index-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .row {
+    gap: 12px;
+    padding: 13px 12px;
+  }
+
+  .row-state,
+  .row-enter {
+    display: none;
   }
 }
 </style>

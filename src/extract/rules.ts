@@ -34,7 +34,7 @@ export const NEGATIVE_ANCHOR =
 export const DATE_PATTERN = /(20\d{2})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})(?!\d)/;
 // 紧凑日期必须是一个独立的 8 位数字串：前后都不能还有数字
 export const DATE_COMPACT = /(?<!\d)(20\d{2})(\d{2})(\d{2})(?!\d)/;
-export const TIME_PATTERN = /(\d{1,2}):(\d{2})(?::\d{2})?/;
+export const TIME_PATTERN = /(\d{1,2}):(\d{2})(?::(\d{2}))?/;
 
 /** 商户名黑名单：这些行不是店名 */
 export const MERCHANT_BLACKLIST =

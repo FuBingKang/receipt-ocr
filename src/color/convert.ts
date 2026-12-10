@@ -169,11 +169,13 @@ export function cmykToRgb({ c, m, y, k }: CMYK): RGB {
 
 /* ---------------- ColorValue ---------------- */
 
-export function makeColor(rgba: RGBA): ColorValue {
+export function makeColor(rgba: RGB | RGBA): ColorValue {
   const rgb: RGB = { r: rgba.r, g: rgba.g, b: rgba.b };
+  // 未提供 alpha 的调用（如 hslToRgb 的结果）按不透明处理，避免 NaN alpha。
+  const alpha = 'a' in rgba && Number.isFinite(rgba.a) ? rgba.a : 1;
   return {
     hex: rgbToHex(rgb),
-    rgba: { ...rgb, a: round(clamp(rgba.a, 0, 1), 3) },
+    rgba: { ...rgb, a: round(clamp(alpha, 0, 1), 3) },
     hsl: rgbToHsl(rgb),
     hsv: rgbToHsv(rgb),
     cmyk: rgbToCmyk(rgb),

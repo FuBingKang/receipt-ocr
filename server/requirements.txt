@@ -1,0 +1,10 @@
+# 推荐 Python 3.10 / 3.11：PaddleOCR 3.7 官方支持 3.8~3.12，3.13 常缺 paddlepaddle wheel。
+# 安装：python -m pip install -r server/requirements.txt
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+python-multipart>=0.0.9
+opencv-python>=4.9,<5
+numpy>=1.26,<3
+onnxruntime>=1.18,<2
+paddlepaddle>=3.0,<4
+paddleocr>=3.7,<4
