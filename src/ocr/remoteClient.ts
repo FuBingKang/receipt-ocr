@@ -14,7 +14,8 @@ function normalizeEndpoint(endpoint: string): string {
   return (trimmed || DEFAULT_OCR_ENDPOINT).replace(/\/+$/, '');
 }
 
-function configuredEndpoint(): string {
+/** 当前生效的 OCR 端点：VITE_OCR_ENDPOINT 优先，缺省 127.0.0.1:8000。供 UI 展示隐私提示用。 */
+export function configuredEndpoint(): string {
   const raw: unknown = import.meta.env.VITE_OCR_ENDPOINT;
   return normalizeEndpoint(typeof raw === 'string' ? raw : DEFAULT_OCR_ENDPOINT);
 }

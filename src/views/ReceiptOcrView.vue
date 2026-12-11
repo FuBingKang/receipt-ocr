@@ -8,6 +8,7 @@ import {
   type OcrLine,
   type OcrProvider,
 } from '../ocr/client';
+import { configuredEndpoint } from '../ocr/remoteClient';
 import { extractReceiptV2 } from '../extract/v2/pipeline';
 import { toLegacy } from '../extract/v2/legacy';
 import { applyEdits } from '../schema/applyEdits';
@@ -32,6 +33,18 @@ const provider = ref<OcrProvider>(getConfiguredProvider());
 let client: OcrClient = createOcrClient(provider.value);
 /** 本次识别是否发生过「服务端 → 本地」回退；决定提示文案与 engine 标注 */
 const fallbackUsed = ref(false);
+
+/**
+ * remote 引擎的隐私提示：端点指向本机回环时才承诺「不发公网」；
+ * 一旦 VITE_OCR_ENDPOINT 指向远端（如 Railway 公网域名），如实告知图片会经公网上传。
+ */
+const remotePrivacyHint = computed(() => {
+  const endpoint = configuredEndpoint();
+  const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(endpoint);
+  return isLocal
+    ? '图片将上传至本机 OCR 服务（127.0.0.1），不会发往公网。请先启动 server/ 服务。'
+    : `图片将上传至远端 OCR 服务（${endpoint}），会经公网传输。`;
+});
 
 /** 切换 provider 时销毁旧客户端（含在途请求），再按新选择重建 */
 function setProvider(next: OcrProvider): void {
@@ -367,7 +380,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <p v-if="provider === 'remote'" class="privacy">
-        图片将上传至本机 OCR 服务（127.0.0.1），不会发往公网。请先启动 server/ 服务。
+        {{ remotePrivacyHint }}
       </p>
       <input type="file" accept="image/*" :disabled="busy" @change="onFileChange" />
       <p v-if="busy" class="status">
