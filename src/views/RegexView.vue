@@ -411,7 +411,7 @@ function downloadMatches(): void {
     <section class="editor-card">
       <div class="pane-head">
         <strong>测试文本</strong>
-        <span>{{ textStats.chars }} 字符 · {{ textStats.lines }} 行 · 黄色为整体匹配，蓝色为捕获组</span>
+        <span>{{ textStats.chars }} 字符 · {{ textStats.lines }} 行 · 黄色为整体匹配，青色为捕获组</span>
       </div>
       <div class="editor">
         <pre ref="mirrorEl" class="mirror" aria-hidden="true"><span
@@ -569,8 +569,8 @@ function downloadMatches(): void {
 <style scoped>
 .page {
   max-width: 1180px;
-  color: #111827;
-  font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
+  color: var(--text);
+  font-family: var(--font-body);
 }
 
 .head {
@@ -590,15 +590,15 @@ h1 {
 .sub {
   margin: 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-dim);
 }
 
 .local-tag {
   flex: none;
   font-size: 11px;
   font-weight: 600;
-  color: #047857;
-  background: #ecfdf5;
+  color: var(--success);
+  background: var(--success-tint);
   border-radius: 999px;
   padding: 5px 11px;
 }
@@ -606,10 +606,10 @@ h1 {
 button,
 select {
   padding: 7px 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: #fff;
-  color: #374151;
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -617,7 +617,7 @@ select {
 
 button:hover:not(:disabled),
 select:hover {
-  border-color: #c7d2fe;
+  border-color: var(--signal-border);
 }
 
 button:disabled {
@@ -627,7 +627,7 @@ button:disabled {
 
 button.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-signal);
   border-color: var(--accent);
 }
 
@@ -645,7 +645,7 @@ button.primary {
 .pattern-card,
 .editor-card,
 .result-card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   margin-bottom: 16px;
@@ -664,14 +664,14 @@ button.primary {
 .slash {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 16px;
-  color: #9ca3af;
+  color: var(--text-muted);
   flex: none;
 }
 
 .pattern-input {
   flex: 1;
   min-width: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 7px;
   padding: 9px 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -681,8 +681,8 @@ button.primary {
 }
 
 .pattern-input:focus {
-  border-color: #a5b4fc;
-  box-shadow: 0 0 0 3px #eef2ff;
+  border-color: var(--signal-border);
+  box-shadow: 0 0 0 3px var(--signal-tint);
 }
 
 .flag-row {
@@ -698,19 +698,19 @@ button.primary {
   padding: 4px 0;
   text-align: center;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  background: #f7f8fa;
-  color: #9ca3af;
+  background: var(--surface);
+  color: var(--text-muted);
 }
 
 .flag-chip.on {
-  background: #eef2ff;
-  border-color: #c7d2fe;
+  background: var(--signal-tint);
+  border-color: var(--signal-border);
   color: var(--accent);
 }
 
 .flag-detail {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
   margin-left: 6px;
 }
 
@@ -728,7 +728,7 @@ button.primary {
   margin-left: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -743,12 +743,12 @@ button.primary {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .pane-head strong {
   font-size: 13px;
-  color: #111827;
+  color: var(--text);
 }
 
 .editor {
@@ -778,7 +778,7 @@ button.primary {
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  color: #111827;
+  color: var(--text);
 }
 
 .text-input {
@@ -795,7 +795,7 @@ button.primary {
 }
 
 .text-input::placeholder {
-  -webkit-text-fill-color: #b6bac4;
+  -webkit-text-fill-color: var(--text-muted);
 }
 
 .text-input::selection {
@@ -803,14 +803,14 @@ button.primary {
 }
 
 .hl-match {
-  background: #fef3c7;
-  border-bottom: 2px solid #f59e0b;
+  background: var(--warn-tint);
+  border-bottom: 2px solid var(--border);
   border-radius: 2px;
 }
 
 .hl-group {
-  background: #dbeafe;
-  border-bottom: 2px solid #3b82f6;
+  background: var(--success-tint);
+  border-bottom: 2px solid var(--border);
   border-radius: 2px;
 }
 
@@ -818,7 +818,7 @@ button.primary {
   border-top: 1px solid var(--line);
   padding: 8px 14px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .statusbar {
@@ -828,7 +828,7 @@ button.primary {
   flex-wrap: wrap;
   padding: 2px 2px 14px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-dim);
 }
 
 .pill {
@@ -838,17 +838,17 @@ button.primary {
 }
 
 .pill.ok {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--success-tint);
+  color: var(--success);
 }
 
 .pill.bad {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--danger-tint);
+  color: var(--danger);
 }
 
 .pill.busy {
-  background: #eef2ff;
+  background: var(--signal-tint);
   color: var(--accent);
 }
 
@@ -867,15 +867,15 @@ button.primary {
 }
 
 .error-card {
-  border: 1px solid #fecaca;
-  background: #fff7f7;
-  color: #7f1d1d;
+  border: 1px solid var(--border);
+  background: var(--danger-tint);
+  color: var(--danger);
 }
 
 .warn-card {
-  border: 1px solid #fde68a;
-  background: #fffbeb;
-  color: #92400e;
+  border: 1px solid var(--border);
+  background: var(--warn-tint);
+  color: var(--warn);
 }
 
 .notice ul {
@@ -887,8 +887,8 @@ button.primary {
 .snippet {
   margin: 10px 0;
   padding: 9px 11px;
-  background: #fff;
-  border: 1px solid #fecaca;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -924,7 +924,7 @@ button.primary {
 .tabs button {
   border: 0;
   background: transparent;
-  color: #6b7280;
+  color: var(--text-dim);
   padding: 11px 12px;
   border-bottom: 2px solid transparent;
   border-radius: 0;
@@ -938,7 +938,7 @@ button.primary {
 .tabs em {
   font-style: normal;
   font-size: 10px;
-  background: #eef2ff;
+  background: var(--signal-tint);
   border-radius: 999px;
   padding: 1px 6px;
   margin-left: 3px;
@@ -946,7 +946,7 @@ button.primary {
 
 .head-meta {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .matches-body {
@@ -960,7 +960,7 @@ button.primary {
   display: grid;
   place-items: center;
   text-align: center;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
@@ -979,8 +979,8 @@ button.primary {
 
 .match-card:hover,
 .match-card.selected {
-  border-color: #c7d2fe;
-  background: #fafaff;
+  border-color: var(--signal-border);
+  background: var(--surface);
 }
 
 .match-head {
@@ -995,14 +995,14 @@ button.primary {
   font-size: 11px;
   font-weight: 700;
   color: var(--accent);
-  background: #eef2ff;
+  background: var(--signal-tint);
   border-radius: 5px;
   padding: 2px 7px;
 }
 
 .match-value {
   font-size: 12px;
-  color: #111827;
+  color: var(--text);
   word-break: break-all;
 }
 
@@ -1010,14 +1010,14 @@ button.primary {
 .group-pos {
   margin-left: auto;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
 .zero-tag {
   font-size: 10px;
-  color: #b45309;
-  background: #fffbeb;
+  color: var(--warn);
+  background: var(--warn-tint);
   border-radius: 4px;
   padding: 1px 6px;
 }
@@ -1039,14 +1039,14 @@ button.primary {
 
 .group-row code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #1d4ed8;
+  color: var(--signal);
   word-break: break-all;
 }
 
 .group-key {
   flex: none;
   min-width: 66px;
-  color: #6b7280;
+  color: var(--text-dim);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
 }
@@ -1072,7 +1072,7 @@ button.primary {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #4b5563;
+  color: var(--text);
 }
 
 .replace-bar label.grow {
@@ -1083,7 +1083,7 @@ button.primary {
 .replace-bar input[type='text'] {
   flex: 1;
   min-width: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 7px 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1113,7 +1113,7 @@ button.primary {
 .replace-error {
   padding: 18px 14px;
   font-size: 12px;
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .explain-list {
@@ -1129,7 +1129,7 @@ button.primary {
   font-size: 12px;
   padding-top: 4px;
   padding-bottom: 4px;
-  border-bottom: 1px dashed #f3f4f6;
+  border-bottom: 1px dashed var(--border);
 }
 
 .explain-row code {
@@ -1142,14 +1142,14 @@ button.primary {
 }
 
 .explain-row span {
-  color: #4b5563;
+  color: var(--text);
 }
 
 .explain-row em {
   font-style: normal;
   font-size: 10px;
-  color: #b45309;
-  background: #fffbeb;
+  color: var(--warn);
+  background: var(--warn-tint);
   border-radius: 4px;
   padding: 1px 5px;
 }
@@ -1165,7 +1165,7 @@ button.primary {
 .cheat-section h3 {
   font-size: 12px;
   margin: 0 0 8px;
-  color: #111827;
+  color: var(--text);
 }
 
 .cheat-grid {
@@ -1179,14 +1179,14 @@ button.primary {
   gap: 10px;
   align-items: baseline;
   font-size: 11px;
-  color: #6b7280;
+  color: var(--text-dim);
 }
 
 .cheat-item code {
   flex: none;
   min-width: 106px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #4338ca;
+  color: var(--signal);
 }
 
 .toast {
@@ -1194,8 +1194,8 @@ button.primary {
   right: 24px;
   bottom: 24px;
   z-index: 30;
-  background: #111827;
-  color: #fff;
+  background: var(--surface-3);
+  color: var(--text);
   font-size: 12px;
   padding: 9px 15px;
   border-radius: 8px;

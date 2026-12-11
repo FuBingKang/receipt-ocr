@@ -181,7 +181,7 @@ describe('toLegacy 适配层', () => {
     const legacy = toLegacy(extractReceiptV2(ARABICA));
     expect(legacy.merchant?.value).toBe('Arabica上海线下活动店');
     expect(legacy.date?.value).toBe('2026-11-12');
-    expect(legacy.time).toBe('12:16');
+    expect(legacy.time).toBe('12:16:42');
     expect(legacy.total?.value).toBe(126);
     expect(legacy.items).toHaveLength(1);
     expect(legacy.charges).toEqual([{ name: '折扣', amount: -15 }]);
@@ -195,7 +195,7 @@ describe('applyEdits · 人工校对后仍输出同一份契约', () => {
     const edited = applyEdits(base, {
       merchant: '阿拉比卡（前滩店）',
       date: '2026-11-12',
-      time: '12:16',
+      time: '12:16:42',
       ticketNo: 'MANUAL-001',
       total: 120,
       items: [{ name: '咖啡拿铁', qty: 3, unitPrice: 40, amount: 120 }],
@@ -207,7 +207,7 @@ describe('applyEdits · 人工校对后仍输出同一份契约', () => {
     expect(edited.merchant?.source).toBe('manual');
     // 校对不能丢掉溯源坐标，否则 UI 的点图定位会失效
     expect(edited.merchant?.source_bbox?.length).toBeGreaterThanOrEqual(3);
-    expect(edited.transaction_at?.value).toBe('2026-11-12T12:16:00');
+    expect(edited.transaction_at?.value).toBe('2026-11-12T12:16:42');
     expect(edited.totals.paid).toBe(120);
     expect(edited.line_items[0].amount).toBe(120);
     expect(edited.adjustments[0].amount).toBe(-15);

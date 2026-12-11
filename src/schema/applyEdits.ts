@@ -30,7 +30,9 @@ export function applyEdits(base: ReceiptV2, record: ReceiptRecord): ReceiptV2 {
   const date = record.date.trim();
   if (date) {
     const t = record.time.trim();
-    const hhmmss = /^\d{2}:\d{2}$/.test(t) ? `${t}:00` : t || '00:00:00';
+    const hhmmss = /^\d{2}:\d{2}(?::\d{2})?$/.test(t)
+      ? (t.length === 5 ? `${t}:00` : t)
+      : '00:00:00';
     out.transaction_at = {
       value: `${date}T${hhmmss}`,
       confidence: 0.99,

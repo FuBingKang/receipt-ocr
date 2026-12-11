@@ -125,8 +125,8 @@ export type ExtrasV2 = z.infer<typeof ExtrasSchema>;
 
 export const QualitySchema = z.object({
   overall: z.number().min(0).max(1),
-  /** 本地规则 / 云端语义模型。P3 接 LLM 时不用改 Schema */
-  engine: z.enum(['local', 'vlm']),
+  /** 本地规则 / 云端语义模型 / 本机服务端 medium。新增枚举值，老数据仍合法 */
+  engine: z.enum(['local', 'vlm', 'server-medium']),
   /** 是否需要人工复核：低置信字段、勾稽不平、未知业态都会触发 */
   needs_review: z.boolean(),
   warnings: z.array(z.string()),

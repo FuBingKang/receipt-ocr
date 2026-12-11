@@ -18,6 +18,15 @@
 - 正则测试是零依赖模块 `src/regex/` + `views/RegexView.vue`：`engine.ts`（匹配/替换/分段/错误映射，改语义先动这里）、`explain.ts`（中文解析）、`flags.ts`、`presets.ts`、`cheatsheet.ts`、`runner.ts` + `regex.worker.ts`（Worker + 1.5s 超时，防灾难性回溯）。未写 g 时匹配列表自动补 g，但替换仍尊重原标志；只有 d 标志能拿到捕获组位置。
 - hash 路由，静态托管无需服务端 rewrite；部署需 COOP/COEP 头以启用多线程 WASM。
 
+## 视觉设计系统（2026-12-10 全站改版，最终为玻璃+新拟态）
+
+- 全站**浅色玻璃磨砂 + 新拟态**风格。token 单一数据源在 `src/App.vue` 的 `:root`。改配色先动这两处。
+- 字体：**阿里巴巴普惠体 2.0** 本地托管在 `public/fonts/`（Thin/Light 两个 woff2，各 4MB），`@font-face` 定义在 `App.vue` 顶部，family `'Alibaba PuHuiTi 2.0'`（200/300）；正文/标题走它，`--font-mono`（IBM Plex Mono）独立不动。Google Fonts 仍引 Space Grotesk（英文标题）/ Inter / IBM Plex Mono。普惠体无现成 CDN，来源是 npm `@fontpkg/alibaba-puhuiti-2-0@0.0.0` 的 TTF 用 fontTools 转 woff2；要加真实中文粗体从同包转 Regular/Medium。
+- 正文样式一律用 `var(--font-body)` / `var(--font-display)` / `var(--font-mono)`，不要在视图里硬编码 `system-ui / PingFang SC` 字体栈。
+- 玻璃做容器、新拟态只做按钮/控件，两者分层不叠加：`--glass` 半透明白 + blur，`--raised/--pressed` 双向阴影，深青玉 `--signal #2c7a7b`，底 `--bg #e6ecf3` + 两枚极淡光斑。
+- 保留 `--line/--accent/--ink/--muted/--page` 旧变量别名；`--surface/-2/-3` 与 `--border` 指向玻璃变量。`--on-signal` 是强调色底专用白字，换肤时务必检查「accent 背景 + text 文字」是否变成深压深。
+- 工具内部语义色不要动：DiffView 语法高亮须用深色版本适配浅色代码底；TimestampView 深紫时钟表盘上须用浅色字，两者规则相反。
+
 ## OCR v2 结构化架构（2026-12-09 重大重构）
 
 - **核心认知**：模板差异冲击的是「结构化抽取层」，不是 OCR 引擎。PP-OCR 保留，不要为换模板去换模型。

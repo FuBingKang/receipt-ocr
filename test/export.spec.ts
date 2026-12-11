@@ -82,6 +82,11 @@ describe('validateRecord', () => {
     expect(issues.some((i) => i.field === 'tax' && i.level === 'warn')).toBe(true);
   });
 
+  it('带秒的时间合法，只有时分也兼容', () => {
+    expect(validateRecord({ ...base, time: '12:35:47' }).some((i) => i.field === 'time')).toBe(false);
+    expect(validateRecord({ ...base, time: '12:35' }).some((i) => i.field === 'time')).toBe(false);
+  });
+
   it('手动修正的明细、调整项金额不是有限数时给出 error', () => {
     const issues = validateRecord({
       ...base,

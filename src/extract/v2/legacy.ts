@@ -18,9 +18,9 @@ function asField<T>(f: { value: T; confidence: number; source: string } | null):
 /** ISO 8601 票面本地时间 → 旧结构的 date / time 两个字段 */
 function splitDateTime(iso: string | null | undefined): { date: string; time: string | null } {
   if (!iso) return { date: '', time: null };
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso);
   if (!m) return { date: iso.slice(0, 10), time: null };
-  return { date: m[1], time: `${m[2]}:${m[3]}` };
+  return { date: m[1], time: `${m[2]}:${m[3]}:${m[4] ?? '00'}` };
 }
 
 export function toLegacy(r: ReceiptV2): ReceiptResult {

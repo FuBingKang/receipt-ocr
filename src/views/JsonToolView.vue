@@ -226,7 +226,7 @@ function enableRelaxed(): void {
   showToast('已启用宽松模式');
 }
 
-async function copyText(text: string, label: string): Promise<void> {
+async function copyText(text: string, label = '内容'): Promise<void> {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
               :filter="filter"
               :expand-token="expandToken"
               :collapse-token="collapseToken"
-              @copy="copyText($event, '内容')"
+              @copy="copyText"
             />
           </div>
         </div>
@@ -490,8 +490,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .page {
   max-width: 1180px;
-  color: #111827;
-  font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
+  color: var(--text);
+  font-family: var(--font-body);
 }
 
 .head {
@@ -511,21 +511,21 @@ h1 {
 .sub {
   margin: 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-dim);
 }
 
 .local-tag {
   flex: none;
   font-size: 11px;
   font-weight: 600;
-  color: #047857;
-  background: #ecfdf5;
+  color: var(--success);
+  background: var(--success-tint);
   border-radius: 999px;
   padding: 5px 11px;
 }
 
 .toolbar {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px 14px;
@@ -543,10 +543,10 @@ h1 {
 
 button {
   padding: 7px 13px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: #fff;
-  color: #374151;
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -554,12 +554,12 @@ button {
 
 button.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-signal);
   border-color: var(--accent);
 }
 
 button:hover:not(:disabled) {
-  border-color: #c7d2fe;
+  border-color: var(--signal-border);
 }
 
 button:disabled {
@@ -584,16 +584,16 @@ button.mini {
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: #4b5563;
+  color: var(--text);
 }
 
 .options select {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 4px 6px;
   font-size: 12px;
-  background: #fff;
-  color: #374151;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .options input[type='checkbox'] {
@@ -612,7 +612,7 @@ button.mini {
 }
 
 .pane {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   display: flex;
@@ -629,12 +629,12 @@ button.mini {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .pane-head strong {
   font-size: 13px;
-  color: #111827;
+  color: var(--text);
 }
 
 .tabs {
@@ -645,13 +645,13 @@ button.mini {
 .tabs button {
   border: 0;
   background: transparent;
-  color: #6b7280;
+  color: var(--text-dim);
   padding: 5px 10px;
 }
 
 .tabs button.active {
   color: var(--accent);
-  background: #eef2ff;
+  background: var(--signal-tint);
 }
 
 textarea {
@@ -664,20 +664,20 @@ textarea {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   line-height: 1.7;
-  color: #111827;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
   tab-size: 2;
 }
 
 textarea::placeholder {
-  color: #b6bac4;
+  color: var(--text-muted);
 }
 
 .pane-foot {
   border-top: 1px solid var(--line);
   padding: 8px 14px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .output-body,
@@ -706,20 +706,20 @@ textarea::placeholder {
 }
 
 .tok-key {
-  color: #4338ca;
+  color: var(--signal);
 }
 .tok-string {
-  color: #0f766e;
+  color: var(--success);
 }
 .tok-number {
-  color: #b45309;
+  color: var(--warn);
 }
 .tok-boolean,
 .tok-null {
-  color: #6d28d9;
+  color: var(--signal);
 }
 .tok-punct {
-  color: #6b7280;
+  color: var(--text-dim);
 }
 
 .no-output {
@@ -730,7 +730,7 @@ textarea::placeholder {
   padding: 20px;
   text-align: center;
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .tree-tools {
@@ -743,7 +743,7 @@ textarea::placeholder {
 .tree-tools input {
   flex: 1;
   min-width: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 12px;
@@ -764,7 +764,7 @@ textarea::placeholder {
   flex-wrap: wrap;
   padding: 12px 2px 0;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-dim);
 }
 
 .pill {
@@ -774,13 +774,13 @@ textarea::placeholder {
 }
 
 .pill.ok {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--success-tint);
+  color: var(--success);
 }
 
 .pill.bad {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--danger-tint);
+  color: var(--danger);
 }
 
 .notice {
@@ -791,9 +791,9 @@ textarea::placeholder {
 }
 
 .error-card {
-  border: 1px solid #fecaca;
-  background: #fff7f7;
-  color: #7f1d1d;
+  border: 1px solid var(--border);
+  background: var(--danger-tint);
+  color: var(--danger);
 }
 
 .notice-head {
@@ -806,8 +806,8 @@ textarea::placeholder {
 .snippet {
   margin: 10px 0;
   padding: 9px 11px;
-  background: #fff;
-  border: 1px solid #fecaca;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -824,9 +824,9 @@ textarea::placeholder {
 }
 
 .warn-card {
-  border: 1px solid #fde68a;
-  background: #fffbeb;
-  color: #92400e;
+  border: 1px solid var(--border);
+  background: var(--warn-tint);
+  color: var(--warn);
 }
 
 .warn-card ul {
@@ -840,8 +840,8 @@ textarea::placeholder {
   right: 24px;
   bottom: 24px;
   z-index: 30;
-  background: #111827;
-  color: #fff;
+  background: var(--surface-3);
+  color: var(--text);
   font-size: 12px;
   padding: 9px 15px;
   border-radius: 8px;
