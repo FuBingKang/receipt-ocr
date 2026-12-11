@@ -316,3 +316,19 @@ def recognize(file: UploadFile = File(...)) -> dict[str, Any]:
     lines = _flatten_lines(result)
     elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
     return {"lines": lines, "engine": ENGINE_NAME, "elapsed_ms": elapsed_ms}
+
+
+# 生产镜像把前端构建产物放在 ./web；本地开发没有该目录，则只提供 API。
+# 前端用 hash 路由，不需要 history fallback；onnxruntime-web 多线程需要 COOP/COEP。
+_WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+if os.path.isdir(_WEB_DIR):
+    from fastapi.staticfiles import StaticFiles
+
+    @app.middleware("http")
+    async def _isolation_headers(request, call_next):
+        response = await call_next(request)
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        response.headers["Cross-Origin-Embedder-Policy"] = "require-corp"
+        return response
+
+    app.mount("/", StaticFiles(directory=_WEB_DIR, html=True), name="web")
