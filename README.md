@@ -45,6 +45,7 @@ src/
 │  ├─ PlaceholderView.vue # 规划中工具的占位页
 │  └─ ReceiptOcrView.vue # 小票 OCR：上传、识别、校对、导出
 scripts/fetch-models.mjs  # 下载模型到 public/models/ppocrv5/
+scripts/deploy-frontend.ps1 # 一键部署前端到 Trae 托管平台（见下文「一键部署」）
 test/
 ├─ v2.spec.ts          # 三张真实小票回归 + 模板无关 + 兜底路由 + 校对合并
 ├─ preprocess.spec.ts  # 透视矫正 / 反光抑制的护栏与几何正确性
@@ -248,3 +249,49 @@ Cross-Origin-Embedder-Policy: require-corp
 ```
 
 不开也能跑，只是单线程。若模型放在外部 CDN，该 CDN 必须返回 `Access-Control-Allow-Origin`，否则 COEP 会拦截跨源请求。
+
+### 一键部署（Trae 托管）
+
+[scripts/deploy-frontend.ps1](scripts/deploy-frontend.ps1) 固化了「拉最新代码 → `pnpm build` → 准备源目录 → 调 `trae-deploy` CLI 创建部署 → 等待终态」整条链路，避免手工分步导致"部署旧快照"。
+
+```powershell
+# 常规：拉 origin/main → build → 上传 → 等待到终态（约 1~3 分钟）
+powershell -ExecutionPolicy Bypass -File .\scripts\deploy-frontend.ps1
+
+# 本地有未提交改动、不想 pull 时
+powershell -ExecutionPolicy Bypass -File .\scripts\deploy-frontend.ps1 -SkipPull
+```
+
+**前置条件**：
+
+- `.env.production` 已配置（不进 Git，本地维护）：
+  ```
+  VITE_OCR_PROVIDER=remote
+  VITE_OCR_ENDPOINT=https://<你的 Railway 后端域名>
+  ```
+- `pnpm` / `node` 在 PATH 中
+- Trae 部署 CLI 已授权（首次使用按提示登录）
+
+**关键设计**：
+
+- 站点 ID、CLI 路径、`--app-tags` 等常量硬编码在脚本顶部，换站点时改那里即可
+- 静态产物 >50MB 时自动路由到 function-web（脚本内调 `prepare-static-function.mjs`，无需手动判断）
+- `deployments wait` 默认 60s 超时，脚本循环最多 6 次（共 6 分钟）直到 `wait_reason=terminal` 且 `status=9`，否则报错退出 —— 不会把"还在跑"误报为成功
+- 临时目录（`trae-deploy-*` / `trae-static-function-*`）无论成败都会清理
+
+**完整工作流**：
+
+```powershell
+# 1. 本地改完代码，提交并推两个远程（GitHub push 会触发 Railway 后端自动重建）
+git add .
+git commit -m "feat: xxx"
+git push origin main
+git push github main
+
+# 2. 一键部署前端
+powershell -ExecutionPolicy Bypass -File .\scripts\deploy-frontend.ps1
+
+# 3. 浏览器 Ctrl+F5 强刷，避免旧 JS 缓存
+```
+
+> **注意**：脚本只 `pull` 不 `commit/push` —— 那是你的决策。脚本假设本地代码已经 commit 并推到 `origin/main`，否则部署的就是旧快照。
