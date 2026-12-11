@@ -1,3 +1,12 @@
+# ---- 前端构建阶段：产出 dist/，由 FastAPI 在 / 托管 ----
+FROM node:22-slim AS web
+RUN corepack enable
+WORKDIR /web
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm setup:models && pnpm exec vite build
+
 # PaddleOCR 3.7 在 Python 3.13 上 wheel 不全，固定 3.11-slim-bookworm。
 FROM python:3.11-slim-bookworm
 
@@ -29,6 +38,7 @@ COPY server/warmup.py ./
 RUN python warmup.py || echo "warmup failed at build time; will retry on first request"
 
 COPY server/app.py ./
+COPY --from=web /web/dist ./web
 COPY server/entrypoint.sh ./
 RUN chmod +x entrypoint.sh
 
