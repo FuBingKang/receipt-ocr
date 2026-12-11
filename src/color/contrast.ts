@@ -64,7 +64,7 @@ export function suggestAccessible(background: ColorValue, target = 4.5): ColorVa
   const limit = towardDark ? 6 : 96;
 
   for (let l = start; towardDark ? l >= limit : l <= limit; l += step) {
-    const candidate = makeColor(hslToRgb({ h: bg.hsl.h, s: 62, l }));
+    const candidate = makeColor({ ...hslToRgb({ h: bg.hsl.h, s: 62, l }), a: 1 });
     if (contrastRatio(bg, candidate) >= target) return candidate;
   }
   return preferred;

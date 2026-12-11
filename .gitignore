@@ -6,3 +6,7 @@ dist
 # 模型体积 20MB+，走 CDN 分发，不进 Git
 public/models/**/*.onnx
 public/models/**/*.bin
+
+# Python 服务端运行缓存
+__pycache__/
+*.pyc

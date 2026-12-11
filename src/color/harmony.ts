@@ -40,21 +40,23 @@ export function randomHue(): number {
 }
 
 export function randomColor(): ColorValue {
-  return makeColor(
-    hslToRgb({ h: randomHue(), s: 56 + Math.random() * 26, l: 44 + Math.random() * 20 }),
-  );
+  return makeColor({
+    ...hslToRgb({ h: randomHue(), s: 56 + Math.random() * 26, l: 44 + Math.random() * 20 }),
+    a: 1,
+  });
 }
 
 /** 生成一组饱和度/明度处于美观区间的随机配色 */
 export function randomPalette(count = 5): ColorValue[] {
   const start = randomHue();
   return Array.from({ length: Math.max(2, count) }, (_, index) =>
-    makeColor(
-      hslToRgb({
+    makeColor({
+      ...hslToRgb({
         h: (start + index * GOLDEN_ANGLE) % 360,
         s: 56 + Math.random() * 26,
         l: 44 + Math.random() * 20,
       }),
-    ),
+      a: 1,
+    }),
   );
 }

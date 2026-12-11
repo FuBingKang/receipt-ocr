@@ -14,13 +14,14 @@ export function buildScale(base: ColorValue): ScaleStop[] {
   const { h, s, l } = base.hsl;
   return SCALE_KEYS.map((key, index) => ({
     key,
-    color: makeColor(
-      hslToRgb({
+    color: makeColor({
+      ...hslToRgb({
         h,
         s: clamp(s * SAT_FACTORS[index], 0, 100),
         l: clamp(l + LIGHT_OFFSETS[index], 4, 98),
       }),
-    ),
+      a: 1,
+    }),
   }));
 }
 
