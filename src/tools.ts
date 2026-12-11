@@ -81,6 +81,20 @@ export const TOOLS: ToolMeta[] = [
     ],
   },
   {
+    id: 'translate',
+    name: '文本翻译',
+    mark: '译',
+    description: '英中互译与 23 种语言，自动识别、术语表、风格控制，免费接口或自带大模型密钥。',
+    path: '/translate',
+    group: '效率工具',
+    status: 'ready',
+    features: [
+      '自动检测源语言 + 逐行对照，长文本按句分段保格式',
+      '免费接口多引擎竞速，免密钥开箱即用',
+      'DeepSeek / 通义 / 智谱 / OpenAI 兼容接口，9 种风格与术语表',
+    ],
+  },
+  {
     id: 'receipt-ocr',
     name: '小票 OCR 解析',
     mark: 'R',

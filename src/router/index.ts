@@ -24,6 +24,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '代码对比' },
   },
   {
+    path: '/translate',
+    name: 'translate',
+    component: () => import('../views/TranslateView.vue'),
+    meta: { title: '文本翻译' },
+  },
+  {
     path: '/receipt-ocr',
     name: 'receipt-ocr',
     component: () => import('../views/ReceiptOcrView.vue'),

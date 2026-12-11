@@ -5,7 +5,8 @@
 - 项目正式命名 **Utiny（优匣）**，含义 U + tiny = Utility + tiny；标语 `Tiny but useful web utilities`。
 - 定位：轻量 SaaS 工具站，Vue 3 + Vite + TypeScript + Vue Router（hash 路由），打开即用、无需注册、数据留浏览器。
 - 工具清单：JSON 格式化/压缩/校验、代码对比、时间戳转换、配色工具、正则测试、小票 OCR 解析。后续还会继续加工具。
-- 已上线：JSON 工具、代码对比、时间戳转换、配色工具、正则测试、小票 OCR，六个工具全部可用。
+- 已上线：JSON 工具、代码对比、时间戳转换、配色工具、正则测试、小票 OCR、文本翻译，七个工具全部可用。
+- 文本翻译（`/translate`）是零依赖模块 `src/translate/` + `views/TranslateView.vue`：免费公共接口竞速 + 自带密钥大模型双引擎；改语言/检测语义动 `languages.ts`，改引擎契约动 `types.ts` 与 `providers/index.ts`，改提示词动 `providers/llm.ts`。密钥只存 localStorage，不经过本站服务器。
 
 ## 架构约定
 
