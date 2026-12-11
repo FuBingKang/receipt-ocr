@@ -43,3 +43,5 @@
 - 本机 `pnpm build` 会因 safe-delete 清 dist 超时失败（环境钩子问题，非代码问题）；验证用 `pnpm exec vue-tsc --noEmit && pnpm exec vite build --emptyOutDir=false`。
 - `pnpm test` 偶发 EPERM（写 `%LOCALAPPDATA%/Temp`），Windows 上要**同时**设 `TEMP` / `TMP` / `TMPDIR` 到工作区内的 `node_modules/.vitest-tmp`（只设 TMPDIR 不够）；必要时加 `--no-file-parallelism`。
 - jsDelivr 模型下载极慢（约 9~45 KB/s）且易截断；模型损坏时优先从 `dist/models/ppocrv5/` 恢复，不要盲目重下。`scripts/fetch-models.mjs` 按字节数校验。
+- Git 双远端：`origin` fetch = Gitee，`github` fetch = GitHub；`origin` 配了两个 pushurl（Gitee + GitHub），所以 `git push origin main` 一次推两端，`git fetch --all` 一次拉两端。GitHub 走本地代理，偶发 CONNECT 502 重试即可，直连不通。
+- **用户偏好**：每次跑完（推送 / 同步 / 验证后）主动给出 Gitee 与 GitHub 两端的结果对照（各自 main 的 commit、是否一致），不要等用户追问。
