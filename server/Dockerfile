@@ -20,15 +20,16 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY requirements.txt ./
+# Railway 的构建上下文是 repo 根目录；这里按 server/ 子目录显式取文件。
+COPY server/requirements.txt ./
 RUN pip install -r requirements.txt
 
 # 预下载 PP-OCRv6 medium ONNX 权重（约 130MB），避免冷启动首次请求超时。
-COPY warmup.py ./
+COPY server/warmup.py ./
 RUN python warmup.py || echo "warmup failed at build time; will retry on first request"
 
-COPY app.py ./
-COPY entrypoint.sh ./
+COPY server/app.py ./
+COPY server/entrypoint.sh ./
 RUN chmod +x entrypoint.sh
 
 EXPOSE 8000
